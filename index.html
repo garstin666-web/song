@@ -36,7 +36,7 @@
 
     .container {
       width: 100%;
-      max-width: 740px;
+      max-width: 800px;
       background: var(--card);
       border-radius: 20px;
       padding: 26px;
@@ -79,7 +79,7 @@
 
     .nickname-input {
       flex: 1;
-      min-width: 160px;
+      min-width: 180px;
       padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -205,7 +205,7 @@
       text-overflow: ellipsis;
     }
 
-    /* 設定區 */
+    /* 設定區 & 曲風分類 */
     .settings-panel.locked {
       pointer-events: none;
       opacity: 0.6;
@@ -215,29 +215,77 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
-      font-size: 0.82rem;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
       color: var(--muted);
+    }
+
+    .global-actions {
+      display: flex;
+      gap: 6px;
     }
 
     .select-all-btn {
       background: transparent;
       border: 1px solid rgba(224, 169, 109, 0.4);
       color: var(--accent);
-      padding: 3px 10px;
+      padding: 4px 10px;
       border-radius: 12px;
       font-size: 0.76rem;
       cursor: pointer;
     }
 
-    .artist-selector {
+    .select-all-btn:hover {
+      background: rgba(224, 169, 109, 0.15);
+    }
+
+    .genre-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .genre-box {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .genre-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .genre-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+
+    .genre-toggle-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--muted);
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .genre-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .artist-chip-list {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      margin-bottom: 12px;
-      background: rgba(0, 0, 0, 0.24);
-      padding: 10px;
-      border-radius: 14px;
     }
 
     .artist-chip {
@@ -246,12 +294,13 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.04);
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       user-select: none;
+      transition: 0.15s;
     }
 
     .artist-chip.selected {
@@ -782,13 +831,13 @@
   <div class="container">
     <header>
       <h1>黑膠唱片機・4 人同步猜歌</h1>
-      <p>最多支援 4 人同時進房・全員鎖定答案才一起公布！</p>
+      <p>西洋饒舌 / 西洋抒情 / 韓團 / 中文分類・最多 4 人同步對戰</p>
     </header>
 
     <!-- 連線大廳面板 -->
     <div class="lobby-card" id="lobby-card">
       <div class="lobby-row">
-        <input type="text" class="nickname-input" id="nickname-input" placeholder="輸入你的暱稱（例如：小美）" maxlength="12" />
+        <input type="text" class="nickname-input" id="nickname-input" placeholder="輸入或隨時修改你的暱稱（例如：小美）" maxlength="12" />
         <button class="btn-primary" id="create-room-btn">🔗 建立 4 人房間</button>
         <button class="btn-secondary" id="solo-mode-btn">🎧 單人練習</button>
       </div>
@@ -817,13 +866,17 @@
       </div>
     </div>
 
-    <!-- 曲庫與難度設定區 -->
+    <!-- 曲庫分類與難度設定區 -->
     <div class="settings-panel" id="settings-panel">
       <div class="filter-header">
-        <span>🎯 勾選歌手 / 專輯（可複選混合）：</span>
-        <button class="select-all-btn" id="select-all-btn">全選 / 重設</button>
+        <span>🎯 依曲風勾選歌手 / 團體（可單選或跨區混搭）：</span>
+        <div class="global-actions">
+          <button class="select-all-btn" id="select-all-btn">全部全選</button>
+        </div>
       </div>
-      <div class="artist-selector" id="artist-selector"></div>
+
+      <!-- 四大曲風分類區塊 -->
+      <div class="genre-groups" id="genre-groups"></div>
 
       <div class="controls-row">
         <div class="pill-group">
@@ -918,51 +971,217 @@
   <script>
     const MAX_PLAYERS = 4;
 
+    const GENRE_CONFIG = [
+      { id: "western-rap", title: "🎤 西洋饒舌 / 旋律說唱" },
+      { id: "western-ballad", title: "🎧 西洋抒情 / R&B / 夢幻流行" },
+      { id: "kpop", title: "🇰🇷 韓團 / K-Pop" },
+      { id: "mandarin", title: "🇹🇼 中文歌曲（華語流行 / 樂團）" }
+    ];
+
     const ARTISTS = [
+      // --- 西洋饒舌 ---
       {
         key: "The Kid LAROI",
-        label: "The Kid LAROI (Before I Forget)",
+        genre: "western-rap",
+        label: "The Kid LAROI",
         queries: [
           "The Kid LAROI",
           "The Kid LAROI BEFORE I FORGET",
           "The Kid LAROI Flower In A Hurricane"
         ],
         matchTerms: ["the kid laroi"],
-        albumFilter: [
-          "before i forget",
-          "flower in a hurricane",
-          "me + you",
-          "july",
-          "private",
-          "come down",
-          "rather be",
-          "a perfect world",
-          "5:21am",
-          "a cold play",
-          "the moment",
-          "never came back",
-          "thank god",
-          "i'm so in love with you",
-          "maybe i'm wrong",
-          "her interlude",
-          "back when you were mine",
-          "i condemn",
-          "pieces",
-          "back 2 love",
-          "hold still",
-          "quit you",
-          "weakest feeling",
-          "move your body",
-          "echoes"
-        ],
         country: "US"
       },
-      { key: "keshi", label: "keshi", queries: ["keshi", "keshi miss me"], matchTerms: ["keshi"], country: "US" },
-      { key: "Joji", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "US" },
-      { key: "Harry Styles", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "US" },
-      { key: "麋先生", label: "糜先生 MIXER", queries: ["糜先生", "MIXER 糜先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
-      { key: "BTS", label: "BTS", queries: ["BTS"], matchTerms: ["bts", "防彈少年團"], country: "TW" },
-      { key: "Stray Kids", label: "Stray Kids", queries: ["Stray Kids"], matchTerms: ["stray kids"], country: "TW" }
+      {
+        key: "Post Malone",
+        genre: "western-rap",
+        label: "Post Malone",
+        queries: ["Post Malone"],
+        matchTerms: ["post malone"],
+        country: "US"
+      },
+      {
+        key: "Juice WRLD",
+        genre: "western-rap",
+        label: "Juice WRLD",
+        queries: ["Juice WRLD"],
+        matchTerms: ["juice wrld"],
+        country: "US"
+      },
+      {
+        key: "Travis Scott",
+        genre: "western-rap",
+        label: "Travis Scott",
+        queries: ["Travis Scott"],
+        matchTerms: ["travis scott"],
+        country: "US"
+      },
+      {
+        key: "Kendrick Lamar",
+        genre: "western-rap",
+        label: "Kendrick Lamar",
+        queries: ["Kendrick Lamar"],
+        matchTerms: ["kendrick lamar"],
+        country: "US"
+      },
+
+      // --- 西洋抒情 / R&B / 夢幻流行 ---
+      {
+        key: "Cigarettes After Sex",
+        genre: "western-ballad",
+        label: "Cigarettes After Sex",
+        queries: ["Cigarettes After Sex"],
+        matchTerms: ["cigarettes after sex"],
+        country: "US"
+      },
+      {
+        key: "keshi",
+        genre: "western-ballad",
+        label: "keshi",
+        queries: ["keshi", "keshi miss me"],
+        matchTerms: ["keshi"],
+        country: "US"
+      },
+      {
+        key: "Joji",
+        genre: "western-ballad",
+        label: "Joji",
+        queries: ["Joji"],
+        matchTerms: ["joji"],
+        country: "US"
+      },
+      {
+        key: "Harry Styles",
+        genre: "western-ballad",
+        label: "Harry Styles",
+        queries: ["Harry Styles"],
+        matchTerms: ["harry styles"],
+        country: "US"
+      },
+      {
+        key: "Daniel Caesar",
+        genre: "western-ballad",
+        label: "Daniel Caesar",
+        queries: ["Daniel Caesar"],
+        matchTerms: ["daniel caesar"],
+        country: "US"
+      },
+      {
+        key: "Lauv",
+        genre: "western-ballad",
+        label: "Lauv",
+        queries: ["Lauv"],
+        matchTerms: ["lauv"],
+        country: "US"
+      },
+      {
+        key: "Ed Sheeran",
+        genre: "western-ballad",
+        label: "Ed Sheeran",
+        queries: ["Ed Sheeran"],
+        matchTerms: ["ed sheeran"],
+        country: "US"
+      },
+
+      // --- 韓團 / K-Pop ---
+      {
+        key: "BTS",
+        genre: "kpop",
+        label: "BTS",
+        queries: ["BTS"],
+        matchTerms: ["bts", "防彈少年團"],
+        country: "TW"
+      },
+      {
+        key: "Stray Kids",
+        genre: "kpop",
+        label: "Stray Kids",
+        queries: ["Stray Kids"],
+        matchTerms: ["stray kids"],
+        country: "TW"
+      },
+      {
+        key: "NewJeans",
+        genre: "kpop",
+        label: "NewJeans",
+        queries: ["NewJeans"],
+        matchTerms: ["newjeans"],
+        country: "TW"
+      },
+      {
+        key: "SEVENTEEN",
+        genre: "kpop",
+        label: "SEVENTEEN",
+        queries: ["SEVENTEEN"],
+        matchTerms: ["seventeen"],
+        country: "TW"
+      },
+      {
+        key: "aespa",
+        genre: "kpop",
+        label: "aespa",
+        queries: ["aespa"],
+        matchTerms: ["aespa"],
+        country: "TW"
+      },
+      {
+        key: "LE SSERAFIM",
+        genre: "kpop",
+        label: "LE SSERAFIM",
+        queries: ["LE SSERAFIM"],
+        matchTerms: ["le sserafim"],
+        country: "TW"
+      },
+
+      // --- 中文歌曲 ---
+      {
+        key: "麋先生",
+        genre: "mandarin",
+        label: "糜先生 MIXER",
+        queries: ["糜先生", "MIXER 糜先生"],
+        matchTerms: ["糜先生", "麋先生", "mixer"],
+        country: "TW"
+      },
+      {
+        key: "周杰倫",
+        genre: "mandarin",
+        label: "周杰倫 Jay Chou",
+        queries: ["周杰倫"],
+        matchTerms: ["周杰倫", "jay chou"],
+        country: "TW"
+      },
+      {
+        key: "告五人",
+        genre: "mandarin",
+        label: "告五人 Accusefive",
+        queries: ["告五人"],
+        matchTerms: ["告五人", "accusefive"],
+        country: "TW"
+      },
+      {
+        key: "鄧紫棋",
+        genre: "mandarin",
+        label: "鄧紫棋 G.E.M.",
+        queries: ["鄧紫棋"],
+        matchTerms: ["鄧紫棋", "g.e.m."],
+        country: "TW"
+      },
+      {
+        key: "韋禮安",
+        genre: "mandarin",
+        label: "韋禮安 WeiBird",
+        queries: ["韋禮安"],
+        matchTerms: ["韋禮安", "weibird"],
+        country: "TW"
+      },
+      {
+        key: "理想混蛋",
+        genre: "mandarin",
+        label: "理想混蛋 Bestards",
+        queries: ["理想混蛋"],
+        matchTerms: ["理想混蛋", "bestards"],
+        country: "TW"
+      }
     ];
 
     const artistPools = {};
@@ -1011,7 +1230,7 @@
     const hostStartBtn = document.getElementById("host-start-btn");
     const settingsPanel = document.getElementById("settings-panel");
 
-    const artistSelector = document.getElementById("artist-selector");
+    const genreGroupsEl = document.getElementById("genre-groups");
     const selectAllBtn = document.getElementById("select-all-btn");
     const gameArea = document.getElementById("game-area");
     const summaryScreen = document.getElementById("summary-screen");
@@ -1052,8 +1271,27 @@
       settingsPanel.classList.add("locked");
     }
 
+    // --- 即時更新房主 / 玩家暱稱 ---
+    nicknameInput.addEventListener("input", () => {
+      const updatedName = nicknameInput.value.trim();
+      if (!updatedName) return;
+      myName = updatedName;
+
+      if (myPeerId && roomPlayers[myPeerId]) {
+        roomPlayers[myPeerId].name = updatedName;
+        if (role === "host") {
+          broadcastRoomState();
+        } else if (role === "guest" && hostConn && hostConn.open) {
+          hostConn.send({ type: "UPDATE_NAME", name: updatedName });
+        } else if (role === "solo") {
+          renderScoreboard();
+        }
+      }
+    });
+
+    // --- JSONP 跨域撈取 iTunes 曲庫 ---
     let jsonpCounter = 0;
-    function fetchItunesJsonp(term, country = "US", limit = 200, timeoutMs = 6000) {
+    function fetchItunesJsonp(term, country = "US", limit = 150, timeoutMs = 6000) {
       return new Promise((resolve) => {
         jsonpCounter += 1;
         const cbName = "itunesJsonpCb_" + Date.now() + "_" + jsonpCounter;
@@ -1091,9 +1329,14 @@
       });
     }
 
-    function extractTracksFromResponses(responses, artistObj, useAlbumFilter) {
+    async function fetchArtistCatalog(artistObj) {
+      if (artistLoaded[artistObj.key]) return artistPools[artistObj.key];
       const seenTitles = new Set();
       const tracks = [];
+
+      const responses = await Promise.all(
+        artistObj.queries.map((q) => fetchItunesJsonp(q, artistObj.country, 150, 6000))
+      );
 
       for (const data of responses) {
         if (!data || !data.results) continue;
@@ -1101,14 +1344,6 @@
           if (!item.previewUrl || !item.trackName) continue;
           const artistLower = (item.artistName || "").toLowerCase();
           if (!artistObj.matchTerms.some((term) => artistLower.includes(term))) continue;
-
-          if (useAlbumFilter && artistObj.albumFilter) {
-            const albumLower = (item.collectionName || "").toLowerCase();
-            const trackLower = (item.trackName || "").toLowerCase();
-            const filters = Array.isArray(artistObj.albumFilter) ? artistObj.albumFilter : [artistObj.albumFilter];
-            const isMatch = filters.some((f) => albumLower.includes(f) || trackLower.includes(f));
-            if (!isMatch) continue;
-          }
 
           const cleanTitle = item.trackName.trim();
           const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
@@ -1126,22 +1361,6 @@
           });
         }
       }
-      return tracks;
-    }
-
-    async function fetchArtistCatalog(artistObj) {
-      if (artistLoaded[artistObj.key]) return artistPools[artistObj.key];
-
-      const responses = await Promise.all(
-        artistObj.queries.map((q) => fetchItunesJsonp(q, artistObj.country, 200, 6000))
-      );
-
-      let tracks = extractTracksFromResponses(responses, artistObj, true);
-
-      // 若專輯/特定曲目篩選結果不足 4 首，自動開放收錄該歌手全部歌曲保底
-      if (artistObj.albumFilter && tracks.length < 4) {
-        tracks = extractTracksFromResponses(responses, artistObj, false);
-      }
 
       artistPools[artistObj.key] = tracks;
       artistLoaded[artistObj.key] = true;
@@ -1155,27 +1374,66 @@
     }
 
     function renderArtistChips() {
-      artistSelector.innerHTML = "";
-      ARTISTS.forEach((artist) => {
-        const chip = document.createElement("button");
-        const isSelected = selectedArtists.has(artist.key);
-        const isDone = !!artistLoaded[artist.key];
-        const count = (artistPools[artist.key] || []).length;
-        chip.className = `artist-chip ${isSelected ? "selected" : ""}`;
-        chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${isDone ? count : "..."})</span>`;
+      genreGroupsEl.innerHTML = "";
 
-        chip.addEventListener("click", () => {
+      GENRE_CONFIG.forEach((genre) => {
+        const box = document.createElement("div");
+        box.className = "genre-box";
+
+        const header = document.createElement("div");
+        header.className = "genre-box-header";
+
+        const genreArtists = ARTISTS.filter((a) => a.genre === genre.id);
+        const allInGenreSelected = genreArtists.every((a) => selectedArtists.has(a.key));
+
+        header.innerHTML = `
+          <span class="genre-title">${genre.title}</span>
+          <button class="genre-toggle-btn">${allInGenreSelected ? "取消全區" : "僅選此區"}</button>
+        `;
+
+        header.querySelector(".genre-toggle-btn").addEventListener("click", () => {
           if (role === "guest") return;
-          if (selectedArtists.has(artist.key)) {
-            if (selectedArtists.size === 1) return;
-            selectedArtists.delete(artist.key);
+          if (allInGenreSelected) {
+            genreArtists.forEach((a) => selectedArtists.delete(a.key));
+            if (selectedArtists.size === 0) {
+              selectedArtists.add(ARTISTS[0].key);
+            }
           } else {
-            selectedArtists.add(artist.key);
+            selectedArtists = new Set(genreArtists.map((a) => a.key));
           }
           renderArtistChips();
           if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
         });
-        artistSelector.appendChild(chip);
+
+        const chipList = document.createElement("div");
+        chipList.className = "artist-chip-list";
+
+        genreArtists.forEach((artist) => {
+          const chip = document.createElement("button");
+          const isSelected = selectedArtists.has(artist.key);
+          const isDone = !!artistLoaded[artist.key];
+          const count = (artistPools[artist.key] || []).length;
+          chip.className = `artist-chip ${isSelected ? "selected" : ""}`;
+          chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${isDone ? count : "..."})</span>`;
+
+          chip.addEventListener("click", () => {
+            if (role === "guest") return;
+            if (selectedArtists.has(artist.key)) {
+              if (selectedArtists.size === 1) return;
+              selectedArtists.delete(artist.key);
+            } else {
+              selectedArtists.add(artist.key);
+            }
+            renderArtistChips();
+            if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
+          });
+
+          chipList.appendChild(chip);
+        });
+
+        box.appendChild(header);
+        box.appendChild(chipList);
+        genreGroupsEl.appendChild(box);
       });
     }
 
@@ -1221,7 +1479,11 @@
     }
 
     function getMyNickname() {
-      return nicknameInput.value.trim() || `玩家_${Math.floor(100 + Math.random() * 900)}`;
+      const val = nicknameInput.value.trim();
+      if (val) return val;
+      const fallback = `玩家_${Math.floor(100 + Math.random() * 900)}`;
+      nicknameInput.value = fallback;
+      return fallback;
     }
 
     // --- 單人練習 ---
@@ -1263,7 +1525,9 @@
       peer.on("open", (id) => {
         role = "host";
         myPeerId = id;
-        roomPlayers[id] = { id, slotNum: 1, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
+        const latestName = nicknameInput.value.trim() || myName;
+        myName = latestName;
+        roomPlayers[id] = { id, slotNum: 1, name: latestName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
 
         const baseUrl = window.location.origin + window.location.pathname;
         shareUrlInput.value = `${baseUrl}?room=${id}`;
@@ -1311,7 +1575,8 @@
         hostConn = peer.connect(invitedRoomId);
 
         hostConn.on("open", () => {
-          hostConn.send({ type: "JOIN", name: myName });
+          const latestName = nicknameInput.value.trim() || myName;
+          hostConn.send({ type: "JOIN", name: latestName });
         });
 
         hostConn.on("data", (data) => handleGuestReceiveData(data));
@@ -1394,6 +1659,11 @@
           answeredThisQ: false
         };
         broadcastRoomState();
+      } else if (data.type === "UPDATE_NAME") {
+        if (roomPlayers[conn.peer] && data.name) {
+          roomPlayers[conn.peer].name = data.name;
+          broadcastRoomState();
+        }
       } else if (data.type === "SUBMIT_ANSWER") {
         processPlayerAnswer(conn.peer, data.chosenTitle, data.elapsedSec);
       }
@@ -1439,6 +1709,10 @@
       if (pool.length < 4) {
         alert("勾選的歌曲目前不足 4 首（請確認歌手旁邊已顯示歌曲數量）！");
         return;
+      }
+
+      if (nicknameInput.value.trim() && roomPlayers[myPeerId]) {
+        roomPlayers[myPeerId].name = nicknameInput.value.trim();
       }
 
       Object.values(roomPlayers).forEach((p) => {
@@ -1860,6 +2134,7 @@
   </script>
 </body>
 </html>
+
 
 
 
