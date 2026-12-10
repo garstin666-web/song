@@ -808,7 +808,6 @@
         </div>
       </div>
 
-      <!-- 4 人席位顯示框 -->
       <div class="room-slots" id="room-slots" style="display: none;"></div>
 
       <div id="host-start-wrap" style="display: none; margin-top: 14px;">
@@ -821,7 +820,7 @@
     <!-- 曲庫與難度設定區 -->
     <div class="settings-panel" id="settings-panel">
       <div class="filter-header">
-        <span>🎯 勾選歌手（可複選混合）：</span>
+        <span>🎯 勾選歌手 / 專輯（可複選混合）：</span>
         <button class="select-all-btn" id="select-all-btn">全選 / 重設</button>
       </div>
       <div class="artist-selector" id="artist-selector"></div>
@@ -917,9 +916,42 @@
   </div>
 
   <script>
-    const MAX_PLAYERS = 4; // 最多 4 人連線
+    const MAX_PLAYERS = 4;
 
     const ARTISTS = [
+      {
+        key: "The Kid LAROI",
+        label: "The Kid LAROI (Before I Forget)",
+        queries: [
+          "The Kid LAROI BEFORE I FORGET",
+          "The Kid LAROI ME + YOU",
+          "The Kid LAROI JULY",
+          "The Kid LAROI PRIVATE",
+          "The Kid LAROI COME DOWN",
+          "The Kid LAROI RATHER BE",
+          "The Kid LAROI A PERFECT WORLD",
+          "The Kid LAROI 5:21AM",
+          "The Kid LAROI A COLD PLAY",
+          "The Kid LAROI THE MOMENT",
+          "The Kid LAROI NEVER CAME BACK",
+          "The Kid LAROI THANK GOD",
+          "The Kid LAROI I'M SO IN LOVE WITH YOU",
+          "The Kid LAROI MAYBE I'M WRONG",
+          "The Kid LAROI HER INTERLUDE",
+          "The Kid LAROI BACK WHEN YOU WERE MINE",
+          "The Kid LAROI I Condemn",
+          "The Kid LAROI Pieces",
+          "The Kid LAROI Back 2 Love",
+          "The Kid LAROI Hold Still",
+          "The Kid LAROI Quit You",
+          "The Kid LAROI Weakest Feeling",
+          "The Kid LAROI Move Your Body",
+          "The Kid LAROI Echoes"
+        ],
+        matchTerms: ["the kid laroi"],
+        albumFilter: "before i forget",
+        country: "TW"
+      },
       { key: "keshi", label: "keshi", queries: ["keshi", "keshi miss me", "MISS ME keshi", "keshi Requiem"], matchTerms: ["keshi"], country: "TW" },
       { key: "Joji", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "TW" },
       { key: "Harry Styles", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "TW" },
@@ -937,16 +969,14 @@
     let guessTimeLimit = 20;
     let basePoints = 10;
 
-    // 連線狀態變數
     let peer = null;
     let myPeerId = "";
     let myName = "";
-    let role = "solo"; // 'solo' | 'host' | 'guest'
+    let role = "solo";
     let hostConn = null;
     let guestConns = {};
-    let roomPlayers = {}; // { peerId: { id, slotNum, name, score, streak, isHost, answeredThisQ, chosenTitle, lastCorrect, timedOut } }
+    let roomPlayers = {};
 
-    // 遊戲進行狀態
     let currentQuestionIndex = 0;
     let roundSongs = [];
     let currentChoices = [];
@@ -1024,7 +1054,7 @@
 
       for (const q of artistObj.queries) {
         try {
-          const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=${artistObj.country}&limit=150`;
+          const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=${artistObj.country}&limit=100`;
           const res = await fetch(url);
           const data = await res.json();
 
@@ -1033,6 +1063,12 @@
               if (!item.previewUrl || !item.trackName) continue;
               const artistLower = (item.artistName || "").toLowerCase();
               if (!artistObj.matchTerms.some((term) => artistLower.includes(term))) continue;
+
+              // 若指定了專輯過濾條件（如 The Kid LAROI 的 Before I Forget），僅收錄該專輯歌曲
+              if (artistObj.albumFilter) {
+                const albumLower = (item.collectionName || "").toLowerCase();
+                if (!albumLower.includes(artistObj.albumFilter)) continue;
+              }
 
               const cleanTitle = item.trackName.trim();
               const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
@@ -1044,7 +1080,7 @@
                 title: cleanTitle,
                 artist: item.artistName,
                 artistKey: artistObj.key,
-                album: item.collectionName || "Single",
+                album: item.collectionName || "Before I Forget",
                 previewUrl: item.previewUrl,
                 cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
               });
@@ -1249,7 +1285,6 @@
       });
     }
 
-    // 渲染 4 人席位框 (1P ~ 4P)
     function renderRoomSlots() {
       const currentList = Object.values(roomPlayers);
       capacityBadge.textContent = `房間人數：${currentList.length} / ${MAX_PLAYERS} 人`;
@@ -1292,7 +1327,6 @@
       if (data.type === "JOIN") {
         const currentCount = Object.keys(roomPlayers).length;
         if (currentCount >= MAX_PLAYERS) {
-          // 超過 4 人，通知訪客房間已滿並斷開
           conn.send({ type: "ROOM_FULL" });
           setTimeout(() => conn.close(), 300);
           return;
@@ -1775,6 +1809,7 @@
   </script>
 </body>
 </html>
+
 
 
 
