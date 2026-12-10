@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黑膠唱片機・聽歌猜題挑戰</title>
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --card: #16161f;
+      --accent: #e0a96d;
+      --accent-hover: #f3c189;
+      --text: #f4f4f7;
+      --muted: #8e8e9e;
+      --correct: #4caf50;
+      --wrong: #e55353;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* 歌手複選區 */
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .select-all-btn {
+      background: transparent;
+      border: 1px solid rgba(224, 169, 109, 0.4);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .select-all-btn:hover {
+      background: rgba(224, 169, 109, 0.15);
+    }
+
+    .artist-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .artist-chip {
+      padding: 7px 13px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      user-select: none;
+    }
+
+    .artist-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .artist-chip.selected {
+      background: var(--accent);
+      color: #121212;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .artist-chip .count-tag {
+      font-size: 0.74rem;
+      opacity: 0.8;
+    }
+
+    /* 題數與難度設定列 */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .diff-btn, .qcount-btn {
+      padding: 5px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .diff-btn.active, .qcount-btn.active {
+      background: rgba(224, 169, 109, 0.22);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* 計分板 */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: center;
+    }
+
+    .stat-item .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-item .stat-val {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-item .stat-val.highlight {
+      color: var(--accent);
+    }
+
+    /* 黑膠唱片機舞台 */
+    .turntable-stage {
+      background: radial-gradient(circle at center, #22222e 0%, #111118 100%);
+      border: 1px solid rgba(224, 169, 109, 0.25);
+      border-radius: 16px;
+      padding: 20px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .vinyl-deck {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .vinyl-disc {
+      width: 162px;
+      height: 162px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, transparent 28%, rgba(255,255,255,0.04) 29%, transparent 30%),
+        radial-gradient(circle, transparent 38%, rgba(255,255,255,0.04) 39%, transparent 40%),
+        radial-gradient(circle, transparent 48%, rgba(255,255,255,0.05) 49%, transparent 50%),
+        radial-gradient(circle, transparent 58%, rgba(255,255,255,0.04) 59%, transparent 60%),
+        radial-gradient(circle, transparent 66%, rgba(255,255,255,0.05) 67%, transparent 68%),
+        conic-gradient(from 45deg, #111 0deg, #272730 45deg, #0d0d11 90deg, #24242d 135deg, #111 180deg, #272730 225deg, #0d0d11 270deg, #24242d 315deg, #111 360deg);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: spinVinyl 6s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .vinyl-disc.spinning {
+      animation-play-state: running;
+    }
+
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-label {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #e0a96d, #9c6b36);
+      border: 3px solid #18181f;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 8px rgba(0,0,0,0.6);
+    }
+
+    .vinyl-label img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .vinyl-label .mystery-icon {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #141418;
+    }
+
+    .vinyl-spindle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #0d0d12;
+      border: 2px solid #d4d4dc;
+      border-radius: 50%;
+      z-index: 3;
+    }
+
+    .tonearm {
+      position: absolute;
+      top: 4px;
+      right: -12px;
+      width: 14px;
+      height: 102px;
+      transform-origin: 7px 10px;
+      transform: rotate(-28deg);
+      transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .tonearm.active {
+      transform: rotate(16deg);
+    }
+
+    .tonearm-base {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #d0d0d8, #666672);
+      border: 2px solid #222;
+      margin-left: -2px;
+    }
+
+    .tonearm-rod {
+      width: 4px;
+      height: 74px;
+      background: linear-gradient(90deg, #888, #e6e6ee, #777);
+      margin: 0 auto;
+      border-radius: 2px;
+    }
+
+    .tonearm-head {
+      width: 10px;
+      height: 15px;
+      background: var(--accent);
+      margin: 0 auto;
+      border-radius: 2px;
+      transform: rotate(18deg);
+    }
+
+    .status-badge {
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .play-btn {
+      padding: 11px 26px;
+      background: var(--accent);
+      color: #121212;
+      border: none;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: scale(1.03);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: 300px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+      margin-bottom: 14px;
+    }
+
+    .option-btn {
+      padding: 13px 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.35;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--accent);
+    }
+
+    .option-btn.correct {
+      background: rgba(76, 175, 80, 0.25);
+      border-color: var(--correct);
+      color: #a5d6a7;
+      font-weight: 600;
+    }
+
+    .option-btn.wrong {
+      background: rgba(229, 83, 83, 0.25);
+      border-color: var(--wrong);
+      color: #ef9a9a;
+    }
+
+    .reveal-card {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .reveal-card img {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .reveal-info .song-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .reveal-info .album-name {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .feedback {
+      text-align: center;
+      min-height: 24px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .next-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #121212;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+
+    .next-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* 結算總覽畫面 */
+    .summary-screen {
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .summary-hero {
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(224, 169, 109, 0.16), rgba(0, 0, 0, 0.3));
+      border: 1px solid rgba(224, 169, 109, 0.3);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .summary-hero h2 {
+      color: var(--accent);
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+
+    .summary-score-big {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 6px 0;
+    }
+
+    .summary-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .summary-section {
+      margin-bottom: 20px;
+    }
+
+    .summary-section h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .song-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 10px 12px;
+      border-radius: 12px;
+      border-left: 4px solid transparent;
+    }
+
+    .song-row.is-correct {
+      border-left-color: var(--correct);
+    }
+
+    .song-row.is-wrong {
+      border-left-color: var(--wrong);
+      background: rgba(229, 83, 83, 0.08);
+    }
+
+    .song-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .song-row-left img {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .song-row-meta {
+      min-width: 0;
+    }
+
+    .song-row-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-row-detail {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .song-row-wrong-guess {
+      font-size: 0.78rem;
+      color: #ef9a9a;
+      margin-top: 2px;
+    }
+
+    .mini-listen-btn {
+      padding: 6px 11px;
+      border-radius: 14px;
+      border: 1px solid rgba(224, 169, 109, 0.45);
+      background: rgba(224, 169, 109, 0.12);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mini-listen-btn:hover {
+      background: var(--accent);
+      color: #121212;
+    }
+
+    .restart-btn {
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #121212;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .restart-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    @media (max-width: 540px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      .scoreboard {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>黑膠唱片機・聽歌猜題</h1>
+      <p>自選歌手與回合題數・結束後提供錯題複習與完整歌單</p>
+    </header>
+
+    <!-- 歌手複選區 -->
+    <div class="filter-header">
+      <span>🎯 勾選要加入題庫的歌手（可複選）：</span>
+      <button class="select-all-btn" id="select-all-btn">全選 / 重設</button>
+    </div>
+    <div class="artist-selector" id="artist-selector"></div>
+
+    <!-- 題數與秒數設定列 -->
+    <div class="controls-row">
+      <div class="pill-group">
+        <span class="pill-group-label">📋 題數：</span>
+        <button class="qcount-btn" data-q="5">5 題</button>
+        <button class="qcount-btn active" data-q="10">10 題</button>
+        <button class="qcount-btn" data-q="15">15 題</button>
+        <button class="qcount-btn" data-q="20">20 題</button>
+      </div>
+
+      <div class="pill-group">
+        <span class="pill-group-label">⏱ 秒數：</span>
+        <button class="diff-btn active" data-sec="5" data-pts="30">5秒 (+30)</button>
+        <button class="diff-btn" data-sec="10" data-pts="20">10秒 (+20)</button>
+        <button class="diff-btn" data-sec="25" data-pts="10">25秒 (+10)</button>
+      </div>
+    </div>
+
+    <!-- 遊戲進行中主畫面 -->
+    <div id="game-area">
+      <div class="scoreboard">
+        <div class="stat-item">
+          <div class="stat-label">進度</div>
+          <div class="stat-val" id="progress-text">1 / 10</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">本局總分</div>
+          <div class="stat-val highlight" id="score">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">連勝加成</div>
+          <div class="stat-val" id="streak">0 🔥</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">歷史最高</div>
+          <div class="stat-val" id="best-score">0</div>
+        </div>
+      </div>
+
+      <div class="turntable-stage">
+        <div class="vinyl-deck">
+          <div class="vinyl-disc" id="vinyl-disc">
+            <div class="vinyl-label">
+              <span class="mystery-icon" id="mystery-icon">?</span>
+              <img id="vinyl-cover" src="" alt="album vinyl label" />
+            </div>
+            <div class="vinyl-spindle"></div>
+          </div>
+          <div class="tonearm" id="tonearm">
+            <div class="tonearm-base"></div>
+            <div class="tonearm-rod"></div>
+            <div class="tonearm-head"></div>
+          </div>
+        </div>
+
+        <div class="status-badge" id="status-text">正在載入曲庫...</div>
+        <button class="play-btn" id="play-btn" disabled>▶ 放下唱針播放</button>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="options-grid" id="options-container"></div>
+      <div class="feedback" id="feedback"></div>
+
+      <div class="reveal-card" id="reveal-card">
+        <img id="reveal-cover" src="" alt="cover" />
+        <div class="reveal-info">
+          <div class="song-name" id="reveal-title"></div>
+          <div class="album-name" id="reveal-album"></div>
+        </div>
+      </div>
+
+      <button class="next-btn" id="next-btn">換下一張黑膠 →</button>
+    </div>
+
+    <!-- 回合結算畫面 -->
+    <div class="summary-screen" id="summary-screen">
+      <div class="summary-hero">
+        <h2>🎉 本局挑戰結算</h2>
+        <div class="summary-score-big" id="final-score">0 分</div>
+        <div class="summary-sub" id="final-stats">答對 0 / 10 題（準確率 0%）</div>
+      </div>
+
+      <!-- 錯題複習清單 -->
+      <div class="summary-section" id="wrong-section">
+        <h3>❌ 答錯的歌曲複習（點擊可重聽片段）</h3>
+        <div class="song-list" id="wrong-list"></div>
+      </div>
+
+      <!-- 本局完整出題列表 -->
+      <div class="summary-section">
+        <h3>💿 本局出題完整歌單列表</h3>
+        <div class="song-list" id="all-round-list"></div>
+      </div>
+
+      <button class="restart-btn" id="restart-btn">🔄 再開新的一局</button>
+    </div>
+  </div>
+
+  <script>
+    const ARTISTS = [
+      {
+        key: "keshi",
+        label: "keshi",
+        queries: ["keshi", "keshi MISS ME", "keshi Requiem"],
+        matchTerms: ["keshi"],
+        country: "TW"
+      },
+      {
+        key: "Joji",
+        label: "Joji",
+        queries: ["Joji"],
+        matchTerms: ["joji"],
+        country: "TW"
+      },
+      {
+        key: "Harry Styles",
+        label: "Harry Styles",
+        queries: ["Harry Styles"],
+        matchTerms: ["harry styles"],
+        country: "TW"
+      },
+      {
+        key: "麋先生",
+        label: "麋先生 MIXER",
+        queries: ["麋先生", "MIXER 麋先生", "嗜愛動物 麋先生", "馬戲團運動 麋先生", "都是浪漫害的 麋先生", "去飛翔 麋先生"],
+        matchTerms: ["麋先生", "mixer"],
+        country: "TW"
+      },
+      {
+        key: "BTS",
+        label: "BTS",
+        queries: ["BTS"],
+        matchTerms: ["bts", "防彈少年團"],
+        country: "TW"
+      },
+      {
+        key: "Stray Kids",
+        label: "Stray Kids",
+        queries: ["Stray Kids"],
+        matchTerms: ["stray kids"],
+        country: "TW"
+      }
+    ];
+
+    const artistPools = {};
+    let selectedArtists = new Set(ARTISTS.map((a) => a.key));
+    let totalQuestions = 10; // 預設 10 題
+    let clipDuration = 5;
+    let basePoints = 30;
+
+    // 回合狀態
+    let currentQuestionIndex = 0;
+    let roundSongs = []; // 本局抽出的不重複題目
+    let roundHistory = []; // 紀錄每題作答結果
+    let score = 0;
+    let streak = 0;
+    let bestScore = parseInt(localStorage.getItem("vinyl_quiz_best") || "0", 10);
+
+    let currentSong = null;
+    let clipStartTime = 0;
+    let answered = false;
+
+    const audio = new Audio();
+    let playTimer = null;
+    let progressInterval = null;
+
+    // DOM 元素
+    const artistSelector = document.getElementById("artist-selector");
+    const selectAllBtn = document.getElementById("select-all-btn");
+    const gameArea = document.getElementById("game-area");
+    const summaryScreen = document.getElementById("summary-screen");
+
+    const progressTextEl = document.getElementById("progress-text");
+    const scoreEl = document.getElementById("score");
+    const streakEl = document.getElementById("streak");
+    const bestScoreEl = document.getElementById("best-score");
+
+    const vinylDisc = document.getElementById("vinyl-disc");
+    const tonearm = document.getElementById("tonearm");
+    const mysteryIcon = document.getElementById("mystery-icon");
+    const vinylCover = document.getElementById("vinyl-cover");
+    const statusText = document.getElementById("status-text");
+    const playBtn = document.getElementById("play-btn");
+    const progressBar = document.getElementById("progress-bar");
+    const optionsContainer = document.getElementById("options-container");
+    const feedback = document.getElementById("feedback");
+    const revealCard = document.getElementById("reveal-card");
+    const revealCover = document.getElementById("reveal-cover");
+    const revealTitle = document.getElementById("reveal-title");
+    const revealAlbum = document.getElementById("reveal-album");
+    const nextBtn = document.getElementById("next-btn");
+
+    const finalScoreEl = document.getElementById("final-score");
+    const finalStatsEl = document.getElementById("final-stats");
+    const wrongSection = document.getElementById("wrong-section");
+    const wrongListEl = document.getElementById("wrong-list");
+    const allRoundListEl = document.getElementById("all-round-list");
+    const restartBtn = document.getElementById("restart-btn");
+
+    bestScoreEl.textContent = bestScore;
+
+    function renderArtistChips() {
+      artistSelector.innerHTML = "";
+      ARTISTS.forEach((artist) => {
+        const chip = document.createElement("button");
+        const isSelected = selectedArtists.has(artist.key);
+        const count = (artistPools[artist.key] || []).length;
+
+        chip.className = `artist-chip ${isSelected ? "selected" : ""}`;
+        chip.innerHTML = `
+          <span>${isSelected ? "✓" : "+"} ${artist.label}</span>
+          <span class="count-tag">(${count})</span>
+        `;
+
+        chip.addEventListener("click", () => {
+          if (selectedArtists.has(artist.key)) {
+            if (selectedArtists.size === 1) {
+              statusText.textContent = "⚠️ 至少需要保留 1 位歌手才能出題喔！";
+              return;
+            }
+            selectedArtists.delete(artist.key);
+          } else {
+            selectedArtists.add(artist.key);
+          }
+          renderArtistChips();
+          startNewRound();
+        });
+
+        artistSelector.appendChild(chip);
+      });
+    }
+
+    selectAllBtn.addEventListener("click", () => {
+      selectedArtists = new Set(ARTISTS.map((a) => a.key));
+      renderArtistChips();
+      startNewRound();
+    });
+
+    // 題數切換 (5 / 10 / 15 / 20)
+    document.querySelectorAll(".qcount-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".qcount-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        totalQuestions = parseInt(btn.dataset.q, 10);
+        startNewRound();
+      });
+    });
+
+    // 秒數難度切換
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        clipDuration = parseInt(btn.dataset.sec, 10);
+        basePoints = parseInt(btn.dataset.pts, 10);
+        stopPlayback();
+      });
+    });
+
+    async function fetchArtistCatalog(artistObj) {
+      if (artistPools[artistObj.key]) return artistPools[artistObj.key];
+
+      const seenTitles = new Set();
+      const tracks = [];
+
+      for (const q of artistObj.queries) {
+        try {
+          const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=${artistObj.country}&limit=150`;
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (data.results) {
+            for (const item of data.results) {
+              if (!item.previewUrl || !item.trackName) continue;
+
+              const artistLower = (item.artistName || "").toLowerCase();
+              const isMatch = artistObj.matchTerms.some((term) => artistLower.includes(term));
+              if (!isMatch) continue;
+
+              const cleanTitle = item.trackName.trim();
+              const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
+              if (!normalized || seenTitles.has(normalized)) continue;
+              if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
+
+              seenTitles.add(normalized);
+              tracks.push({
+                title: cleanTitle,
+                artist: item.artistName,
+                artistKey: artistObj.key,
+                album: item.collectionName || "Single",
+                previewUrl: item.previewUrl,
+                cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
+              });
+            }
+          }
+        } catch (err) {
+          console.warn(`搜尋 ${q} 失敗:`, err);
+        }
+      }
+
+      artistPools[artistObj.key] = tracks;
+      return tracks;
+    }
+
+    async function initAllCatalogs() {
+      statusText.textContent = "正在同步 6 組歌手的黑膠曲庫...";
+      await Promise.all(ARTISTS.map((a) => fetchArtistCatalog(a)));
+      renderArtistChips();
+      startNewRound();
+    }
+
+    function getActivePool() {
+      let combined = [];
+      selectedArtists.forEach((key) => {
+        if (artistPools[key]) {
+          combined = combined.concat(artistPools[key]);
+        }
+      });
+      return combined;
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function stopPlayback() {
+      if (playTimer) clearTimeout(playTimer);
+      if (progressInterval) clearInterval(progressInterval);
+      audio.pause();
+      vinylDisc.classList.remove("spinning");
+      tonearm.classList.remove("active");
+      progressBar.style.width = "0%";
+      if (currentSong && gameArea.style.display !== "none") {
+        playBtn.textContent = `▶ 再聽一次 (${clipDuration}秒)`;
+      }
+    }
+
+    function playSnippet() {
+      if (!currentSong || !currentSong.previewUrl) return;
+      stopPlayback();
+
+      audio.src = currentSong.previewUrl;
+      audio.currentTime = clipStartTime;
+      audio.play().then(() => {
+        vinylDisc.classList.add("spinning");
+        tonearm.classList.add("active");
+        playBtn.textContent = "🔊 黑膠旋轉播放中...";
+
+        const startTime = Date.now();
+        progressInterval = setInterval(() => {
+          const elapsed = (Date.now() - startTime) / 1000;
+          const pct = Math.min(100, (elapsed / clipDuration) * 100);
+          progressBar.style.width = `${pct}%`;
+        }, 50);
+
+        playTimer = setTimeout(() => {
+          stopPlayback();
+        }, clipDuration * 1000);
+      }).catch(() => {
+        statusText.textContent = "請點擊「放下唱針播放」開始聽歌";
+      });
+    }
+
+    playBtn.addEventListener("click", playSnippet);
+
+    // 開始全新一局（依所選題數抽選不重複歌曲）
+    function startNewRound() {
+      stopPlayback();
+      const pool = getActivePool();
+
+      gameArea.style.display = "block";
+      summaryScreen.style.display = "none";
+
+      if (pool.length < 4) {
+        statusText.textContent = "目前勾選的歌曲不足 4 首，請多勾選幾位歌手！";
+        playBtn.disabled = true;
+        optionsContainer.innerHTML = "";
+        return;
+      }
+
+      const actualCount = Math.min(totalQuestions, pool.length);
+      roundSongs = shuffle(pool).slice(0, actualCount);
+      roundHistory = [];
+      currentQuestionIndex = 0;
+      score = 0;
+      streak = 0;
+
+      updateTopBoard();
+      loadCurrentQuestion();
+    }
+
+    function updateTopBoard() {
+      const actualTotal = roundSongs.length || totalQuestions;
+      const displayIdx = Math.min(currentQuestionIndex + 1, actualTotal);
+      progressTextEl.textContent = `${displayIdx} / ${actualTotal}`;
+      scoreEl.textContent = score;
+      streakEl.textContent = `${streak} 🔥`;
+    }
+
+    function loadCurrentQuestion() {
+      answered = false;
+      stopPlayback();
+      feedback.textContent = "";
+      revealCard.style.display = "none";
+      nextBtn.style.display = "none";
+      optionsContainer.innerHTML = "";
+
+      vinylCover.style.display = "none";
+      vinylCover.src = "";
+      mysteryIcon.style.display = "block";
+
+      updateTopBoard();
+
+      currentSong = roundSongs[currentQuestionIndex];
+      const pool = getActivePool();
+      const distractors = shuffle(pool.filter((s) => s.title !== currentSong.title)).slice(0, 3);
+      const choices = shuffle([currentSong, ...distractors]);
+
+      const maxOffset = Math.max(0, 29 - clipDuration);
+      clipStartTime = Math.floor(Math.random() * maxOffset);
+
+      const isMulti = selectedArtists.size > 1;
+      statusText.textContent = isMulti
+        ? `第 ${currentQuestionIndex + 1} 題【自訂混合・${selectedArtists.size} 組藝人】`
+        : `第 ${currentQuestionIndex + 1} 題【${currentSong.artistKey} 專場】`;
+
+      playBtn.disabled = false;
+      playBtn.textContent = `▶ 放下唱針播放 (${clipDuration}秒)`;
+
+      choices.forEach((song) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = isMulti
+          ? `${song.title} — ${song.artistKey}`
+          : song.title;
+        btn.dataset.title = song.title;
+        btn.addEventListener("click", () => handleGuess(btn, song.title));
+        optionsContainer.appendChild(btn);
+      });
+
+      playSnippet();
+    }
+
+    function handleGuess(selectedBtn, selectedTitle) {
+      if (answered) return;
+      answered = true;
+
+      const isCorrect = selectedTitle === currentSong.title;
+      const allBtns = document.querySelectorAll(".option-btn");
+      allBtns.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.title === currentSong.title) {
+          btn.classList.add("correct");
+        }
+      });
+
+      let earned = 0;
+      if (isCorrect) {
+        const comboBonus = streak * 5;
+        earned = basePoints + comboBonus;
+        score += earned;
+        streak += 1;
+
+        feedback.style.color = "#a5d6a7";
+        feedback.textContent = comboBonus > 0
+          ? `答對了！+${basePoints} 分（連勝加成 +${comboBonus} 分）✨`
+          : `答對了！+${earned} 分 ✨`;
+      } else {
+        selectedBtn.classList.add("wrong");
+        streak = 0;
+        feedback.style.color = "#ef9a9a";
+        feedback.textContent = `答錯了！這張黑膠是《${currentSong.title}》`;
+      }
+
+      // 紀錄本題作答詳情
+      roundHistory.push({
+        song: currentSong,
+        isCorrect: isCorrect,
+        userChoice: selectedTitle,
+        earned: earned
+      });
+
+      // 更新最高紀錄
+      if (score > bestScore) {
+        bestScore = score;
+        bestScoreEl.textContent = bestScore;
+        localStorage.setItem("vinyl_quiz_best", bestScore.toString());
+      }
+      scoreEl.textContent = score;
+      streakEl.textContent = `${streak} 🔥`;
+
+      // 揭曉專輯封面到黑膠中央圓標
+      if (currentSong.cover) {
+        mysteryIcon.style.display = "none";
+        vinylCover.src = currentSong.cover;
+        vinylCover.style.display = "block";
+
+        revealCover.src = currentSong.cover;
+        revealCover.style.display = "block";
+      } else {
+        revealCover.style.display = "none";
+      }
+
+      vinylDisc.classList.add("spinning");
+
+      revealTitle.textContent = `${currentSong.title} — ${currentSong.artist}`;
+      revealAlbum.textContent = `收錄專輯：《${currentSong.album}》`;
+      revealCard.style.display = "flex";
+
+      // 判斷是否為最後一題
+      if (currentQuestionIndex + 1 >= roundSongs.length) {
+        nextBtn.textContent = "📊 查看本局結算與錯題列表 →";
+      } else {
+        nextBtn.textContent = "換下一張黑膠 →";
+      }
+      nextBtn.style.display = "block";
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (currentQuestionIndex + 1 < roundSongs.length) {
+        currentQuestionIndex += 1;
+        loadCurrentQuestion();
+      } else {
+        showSummary();
+      }
+    });
+
+    // 顯示結算與錯題列表
+    function showSummary() {
+      stopPlayback();
+      gameArea.style.display = "none";
+      summaryScreen.style.display = "block";
+
+      const correctTotal = roundHistory.filter((h) => h.isCorrect).length;
+      const total = roundHistory.length;
+      const acc = total === 0 ? 0 : Math.round((correctTotal / total) * 100);
+
+      finalScoreEl.textContent = `${score} 分`;
+      finalStatsEl.textContent = `答對 ${correctTotal} / ${total} 題（準確率 ${acc}%）`;
+
+      const wrongItems = roundHistory.filter((h) => !h.isCorrect);
+
+      // 渲染錯題清單
+      wrongListEl.innerHTML = "";
+      if (wrongItems.length === 0) {
+        wrongSection.style.display = "none";
+      } else {
+        wrongSection.style.display = "block";
+        wrongItems.forEach((item) => {
+          wrongListEl.appendChild(createSongRow(item, true));
+        });
+      }
+
+      // 渲染本局完整出題列表
+      allRoundListEl.innerHTML = "";
+      roundHistory.forEach((item, idx) => {
+        allRoundListEl.appendChild(createSongRow(item, false, idx + 1));
+      });
+    }
+
+    function createSongRow(item, showWrongChoice, indexNum = null) {
+      const row = document.createElement("div");
+      row.className = `song-row ${item.isCorrect ? "is-correct" : "is-wrong"}`;
+
+      const prefix = indexNum ? `#${indexNum} ` : "";
+      const statusBadge = item.isCorrect ? "✅" : "❌";
+
+      row.innerHTML = `
+        <div class="song-row-left">
+          <img src="${item.song.cover || ""}" alt="cover" />
+          <div class="song-row-meta">
+            <div class="song-row-title">${prefix}${statusBadge} ${item.song.title} — ${item.song.artistKey}</div>
+            <div class="song-row-detail">專輯：《${item.song.album}》</div>
+            ${showWrongChoice ? `<div class="song-row-wrong-guess">你當時選了：${item.userChoice}</div>` : ""}
+          </div>
+        </div>
+        <button class="mini-listen-btn">▶ 試聽</button>
+      `;
+
+      const listenBtn = row.querySelector(".mini-listen-btn");
+      listenBtn.addEventListener("click", () => {
+        audio.pause();
+        audio.src = item.song.previewUrl;
+        audio.currentTime = 0;
+        audio.play();
+      });
+
+      return row;
+    }
+
+    restartBtn.addEventListener("click", startNewRound);
+
+    initAllCatalogs();
+  </script>
+</body>
+</html>
+
