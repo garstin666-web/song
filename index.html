@@ -923,45 +923,50 @@
         key: "The Kid LAROI",
         label: "The Kid LAROI (Before I Forget)",
         queries: [
+          "The Kid LAROI",
           "The Kid LAROI BEFORE I FORGET",
-          "The Kid LAROI ME + YOU",
-          "The Kid LAROI JULY",
-          "The Kid LAROI PRIVATE",
-          "The Kid LAROI COME DOWN",
-          "The Kid LAROI RATHER BE",
-          "The Kid LAROI A PERFECT WORLD",
-          "The Kid LAROI 5:21AM",
-          "The Kid LAROI A COLD PLAY",
-          "The Kid LAROI THE MOMENT",
-          "The Kid LAROI NEVER CAME BACK",
-          "The Kid LAROI THANK GOD",
-          "The Kid LAROI I'M SO IN LOVE WITH YOU",
-          "The Kid LAROI MAYBE I'M WRONG",
-          "The Kid LAROI HER INTERLUDE",
-          "The Kid LAROI BACK WHEN YOU WERE MINE",
-          "The Kid LAROI I Condemn",
-          "The Kid LAROI Pieces",
-          "The Kid LAROI Back 2 Love",
-          "The Kid LAROI Hold Still",
-          "The Kid LAROI Quit You",
-          "The Kid LAROI Weakest Feeling",
-          "The Kid LAROI Move Your Body",
-          "The Kid LAROI Echoes"
+          "The Kid LAROI Flower In A Hurricane"
         ],
         matchTerms: ["the kid laroi"],
-        albumFilter: "before i forget",
-        country: "TW"
+        albumFilter: [
+          "before i forget",
+          "flower in a hurricane",
+          "me + you",
+          "july",
+          "private",
+          "come down",
+          "rather be",
+          "a perfect world",
+          "5:21am",
+          "a cold play",
+          "the moment",
+          "never came back",
+          "thank god",
+          "i'm so in love with you",
+          "maybe i'm wrong",
+          "her interlude",
+          "back when you were mine",
+          "i condemn",
+          "pieces",
+          "back 2 love",
+          "hold still",
+          "quit you",
+          "weakest feeling",
+          "move your body",
+          "echoes"
+        ],
+        country: "US"
       },
-      { key: "keshi", label: "keshi", queries: ["keshi", "keshi miss me", "MISS ME keshi", "keshi Requiem"], matchTerms: ["keshi"], country: "TW" },
-      { key: "Joji", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "TW" },
-      { key: "Harry Styles", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "TW" },
-      { key: "麋先生", label: "糜先生 MIXER", queries: ["糜先生", "MIXER 糜先生", "嗜愛動物 麋先生", "馬戲團運動 麋先生", "都是浪漫害的 麋先生", "去飛翔 麋先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
+      { key: "keshi", label: "keshi", queries: ["keshi", "keshi miss me"], matchTerms: ["keshi"], country: "US" },
+      { key: "Joji", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "US" },
+      { key: "Harry Styles", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "US" },
+      { key: "麋先生", label: "糜先生 MIXER", queries: ["糜先生", "MIXER 糜先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
       { key: "BTS", label: "BTS", queries: ["BTS"], matchTerms: ["bts", "防彈少年團"], country: "TW" },
       { key: "Stray Kids", label: "Stray Kids", queries: ["Stray Kids"], matchTerms: ["stray kids"], country: "TW" }
     ];
 
     const artistPools = {};
-    let catalogsReady = false;
+    const artistLoaded = {};
     let selectedArtists = new Set(ARTISTS.map((a) => a.key));
     let totalQuestions = 10;
 
@@ -1047,58 +1052,106 @@
       settingsPanel.classList.add("locked");
     }
 
-    async function fetchArtistCatalog(artistObj) {
-      if (artistPools[artistObj.key]) return artistPools[artistObj.key];
+    let jsonpCounter = 0;
+    function fetchItunesJsonp(term, country = "US", limit = 200, timeoutMs = 6000) {
+      return new Promise((resolve) => {
+        jsonpCounter += 1;
+        const cbName = "itunesJsonpCb_" + Date.now() + "_" + jsonpCounter;
+        const script = document.createElement("script");
+        let finished = false;
+
+        const timer = setTimeout(() => {
+          if (finished) return;
+          finished = true;
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve({ results: [] });
+        }, timeoutMs);
+
+        window[cbName] = (data) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve(data || { results: [] });
+        };
+
+        script.onerror = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve({ results: [] });
+        };
+
+        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=${country}&limit=${limit}&callback=${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    function extractTracksFromResponses(responses, artistObj, useAlbumFilter) {
       const seenTitles = new Set();
       const tracks = [];
 
-      for (const q of artistObj.queries) {
-        try {
-          const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=${artistObj.country}&limit=100`;
-          const res = await fetch(url);
-          const data = await res.json();
+      for (const data of responses) {
+        if (!data || !data.results) continue;
+        for (const item of data.results) {
+          if (!item.previewUrl || !item.trackName) continue;
+          const artistLower = (item.artistName || "").toLowerCase();
+          if (!artistObj.matchTerms.some((term) => artistLower.includes(term))) continue;
 
-          if (data.results) {
-            for (const item of data.results) {
-              if (!item.previewUrl || !item.trackName) continue;
-              const artistLower = (item.artistName || "").toLowerCase();
-              if (!artistObj.matchTerms.some((term) => artistLower.includes(term))) continue;
-
-              // 若指定了專輯過濾條件（如 The Kid LAROI 的 Before I Forget），僅收錄該專輯歌曲
-              if (artistObj.albumFilter) {
-                const albumLower = (item.collectionName || "").toLowerCase();
-                if (!albumLower.includes(artistObj.albumFilter)) continue;
-              }
-
-              const cleanTitle = item.trackName.trim();
-              const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
-              if (!normalized || seenTitles.has(normalized)) continue;
-              if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
-
-              seenTitles.add(normalized);
-              tracks.push({
-                title: cleanTitle,
-                artist: item.artistName,
-                artistKey: artistObj.key,
-                album: item.collectionName || "Before I Forget",
-                previewUrl: item.previewUrl,
-                cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
-              });
-            }
+          if (useAlbumFilter && artistObj.albumFilter) {
+            const albumLower = (item.collectionName || "").toLowerCase();
+            const trackLower = (item.trackName || "").toLowerCase();
+            const filters = Array.isArray(artistObj.albumFilter) ? artistObj.albumFilter : [artistObj.albumFilter];
+            const isMatch = filters.some((f) => albumLower.includes(f) || trackLower.includes(f));
+            if (!isMatch) continue;
           }
-        } catch (err) {
-          console.warn(`搜尋 ${q} 失敗:`, err);
+
+          const cleanTitle = item.trackName.trim();
+          const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
+          if (!normalized || seenTitles.has(normalized)) continue;
+          if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
+
+          seenTitles.add(normalized);
+          tracks.push({
+            title: cleanTitle,
+            artist: item.artistName,
+            artistKey: artistObj.key,
+            album: item.collectionName || "Single",
+            previewUrl: item.previewUrl,
+            cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
+          });
         }
       }
+      return tracks;
+    }
+
+    async function fetchArtistCatalog(artistObj) {
+      if (artistLoaded[artistObj.key]) return artistPools[artistObj.key];
+
+      const responses = await Promise.all(
+        artistObj.queries.map((q) => fetchItunesJsonp(q, artistObj.country, 200, 6000))
+      );
+
+      let tracks = extractTracksFromResponses(responses, artistObj, true);
+
+      // 若專輯/特定曲目篩選結果不足 4 首，自動開放收錄該歌手全部歌曲保底
+      if (artistObj.albumFilter && tracks.length < 4) {
+        tracks = extractTracksFromResponses(responses, artistObj, false);
+      }
+
       artistPools[artistObj.key] = tracks;
+      artistLoaded[artistObj.key] = true;
+      renderArtistChips();
       return tracks;
     }
 
     async function initAllCatalogs() {
       renderArtistChips();
       await Promise.all(ARTISTS.map((a) => fetchArtistCatalog(a)));
-      catalogsReady = true;
-      renderArtistChips();
     }
 
     function renderArtistChips() {
@@ -1106,9 +1159,10 @@
       ARTISTS.forEach((artist) => {
         const chip = document.createElement("button");
         const isSelected = selectedArtists.has(artist.key);
+        const isDone = !!artistLoaded[artist.key];
         const count = (artistPools[artist.key] || []).length;
         chip.className = `artist-chip ${isSelected ? "selected" : ""}`;
-        chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${catalogsReady ? count : "..."})</span>`;
+        chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${isDone ? count : "..."})</span>`;
 
         chip.addEventListener("click", () => {
           if (role === "guest") return;
@@ -1172,8 +1226,9 @@
 
     // --- 單人練習 ---
     soloModeBtn.addEventListener("click", () => {
-      if (!catalogsReady) {
-        alert("曲庫還在同步中，請稍候 2 秒再按！");
+      const pool = getActivePool();
+      if (pool.length < 4) {
+        alert("曲庫還在載入中（請等歌手旁邊的 (...) 變成數字後再按）！");
         return;
       }
       role = "solo";
@@ -1196,12 +1251,8 @@
       prepareHostQuestion();
     }
 
-    // --- 房主開房（最多 4 人）---
+    // --- 房主開房 ---
     createRoomBtn.addEventListener("click", () => {
-      if (!catalogsReady) {
-        alert("曲庫還在同步中，請稍候 2 秒再建立房間！");
-        return;
-      }
       myName = getMyNickname();
       createRoomBtn.disabled = true;
       createRoomBtn.textContent = "⏳ 正在建立 4 人房間...";
@@ -1386,7 +1437,7 @@
     hostStartBtn.addEventListener("click", () => {
       const pool = getActivePool();
       if (pool.length < 4) {
-        alert("勾選的歌曲不足 4 首，請多勾選幾位歌手！");
+        alert("勾選的歌曲目前不足 4 首（請確認歌手旁邊已顯示歌曲數量）！");
         return;
       }
 
@@ -1809,6 +1860,8 @@
   </script>
 </body>
 </html>
+
+
 
 
 
