@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黑膠唱片機・線上連線猜歌對戰</title>
-  <!-- 引入 PeerJS 實現免伺服器即時 P2P 連線 -->
+  <title>黑膠唱片機・雙人同步猜歌對戰</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -62,7 +61,7 @@
       color: var(--muted);
     }
 
-    /* 大廳連線面板 */
+    /* 連線大廳面板 */
     .lobby-card {
       background: rgba(224, 169, 109, 0.07);
       border: 1px solid rgba(224, 169, 109, 0.28);
@@ -124,14 +123,8 @@
       font-weight: 600;
       font-size: 0.9rem;
       cursor: pointer;
-      transition: 0.2s;
     }
 
-    .btn-secondary:hover {
-      background: rgba(224, 169, 109, 0.24);
-    }
-
-    /* 分享連結區塊 */
     .share-box {
       display: none;
       background: rgba(0, 0, 0, 0.35);
@@ -176,9 +169,6 @@
       background: rgba(255, 255, 255, 0.08);
       font-size: 0.82rem;
       color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
     }
 
     .member-tag.host {
@@ -186,11 +176,7 @@
       color: var(--accent);
     }
 
-    /* 歌手與題數設定區（房主或單人模式可操作） */
-    .settings-panel {
-      transition: opacity 0.2s;
-    }
-
+    /* 設定區 */
     .settings-panel.locked {
       pointer-events: none;
       opacity: 0.6;
@@ -254,7 +240,7 @@
       margin-bottom: 14px;
       flex-wrap: wrap;
       background: rgba(255, 255, 255, 0.02);
-      padding: 9px 12px;
+      padding: 10px 12px;
       border-radius: 12px;
     }
 
@@ -271,13 +257,14 @@
     }
 
     .diff-btn, .qcount-btn {
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(0, 0, 0, 0.25);
       color: var(--muted);
       font-size: 0.8rem;
       cursor: pointer;
+      transition: 0.2s;
     }
 
     .diff-btn.active, .qcount-btn.active {
@@ -290,7 +277,7 @@
     /* 即時記分板 */
     .players-scoreboard {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -309,24 +296,73 @@
     }
 
     .player-card .p-status {
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      min-height: 15px;
+      min-height: 16px;
+      font-weight: 600;
     }
 
     .player-card .p-name {
       font-size: 0.9rem;
       font-weight: 700;
       margin: 2px 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .player-card .p-score {
       font-size: 1.15rem;
       font-weight: 800;
       color: var(--accent);
+    }
+
+    /* 倒數計時條 */
+    .timer-container {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .timer-seconds {
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .timer-seconds.urgent {
+      color: var(--wrong);
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 1; }
+      to { opacity: 0.4; }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #f5d0a2);
+      transition: width 0.1s linear;
+    }
+
+    .timer-fill.urgent {
+      background: var(--wrong);
     }
 
     /* 黑膠唱片機 */
@@ -354,18 +390,31 @@
       color: var(--muted);
     }
 
+    .diff-pill {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-size: 0.78rem;
+      background: rgba(224, 169, 109, 0.18);
+      border: 1px solid rgba(224, 169, 109, 0.4);
+      padding: 3px 10px;
+      border-radius: 10px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     .vinyl-deck {
       position: relative;
-      width: 148px;
-      height: 148px;
+      width: 146px;
+      height: 146px;
       display: flex;
       justify-content: center;
       align-items: center;
     }
 
     .vinyl-disc {
-      width: 142px;
-      height: 142px;
+      width: 140px;
+      height: 140px;
       border-radius: 50%;
       background:
         radial-gradient(circle, transparent 28%, rgba(255,255,255,0.04) 29%, transparent 30%),
@@ -430,7 +479,7 @@
       top: 4px;
       right: -12px;
       width: 14px;
-      height: 90px;
+      height: 88px;
       transform-origin: 7px 10px;
       transform: rotate(-28deg);
       transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
@@ -453,7 +502,7 @@
 
     .tonearm-rod {
       width: 4px;
-      height: 64px;
+      height: 62px;
       background: linear-gradient(90deg, #888, #e6e6ee, #777);
       margin: 0 auto;
       border-radius: 2px;
@@ -485,27 +534,6 @@
       cursor: pointer;
     }
 
-    .play-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .progress-wrap {
-      width: 100%;
-      max-width: 280px;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .progress-bar {
-      width: 0%;
-      height: 100%;
-      background: var(--accent);
-      transition: width 0.1s linear;
-    }
-
     .options-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -530,6 +558,15 @@
       border-color: var(--accent);
     }
 
+    /* 鎖定中（等待朋友作答）的樣式：不提前透漏對錯 */
+    .option-btn.locked-choice {
+      background: rgba(224, 169, 109, 0.24);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* 全員作答完才顯示的對錯樣式 */
     .option-btn.correct {
       background: rgba(76, 175, 80, 0.25);
       border-color: var(--correct);
@@ -712,8 +749,8 @@
 <body>
   <div class="container">
     <header>
-      <h1>黑膠唱片機・線上連線猜歌</h1>
-      <p>傳送分享連結給朋友，各自用手機同步搶答 PK！</p>
+      <h1>黑膠唱片機・雙人同步猜歌</h1>
+      <p>雙方都作答完成（或倒數結束）才同時揭曉答案！</p>
     </header>
 
     <!-- 連線大廳面板 -->
@@ -724,12 +761,10 @@
         <button class="btn-secondary" id="solo-mode-btn">🎧 單人練習</button>
       </div>
 
-      <!-- 若網址帶有 ?room=xxx，自動顯示加入按鈕 -->
       <div class="lobby-row" id="join-invite-row" style="display: none;">
         <button class="btn-primary" id="join-room-btn" style="width: 100%;">🚀 加入朋友的房間</button>
       </div>
 
-      <!-- 房主產生分享連結區 -->
       <div class="share-box" id="share-box">
         <div class="share-box-title">📤 複製下方連結傳給朋友，朋友點開就能直接進房：</div>
         <div class="share-url-row">
@@ -738,10 +773,8 @@
         </div>
       </div>
 
-      <!-- 房間內已連線成員列表 -->
       <div class="room-members" id="room-members"></div>
 
-      <!-- 房主開始對戰按鈕 -->
       <div id="host-start-wrap" style="display: none; margin-top: 14px;">
         <button class="btn-primary" id="host-start-btn" style="width: 100%; padding: 13px; font-size: 1rem;">
           ▶ 全員到齊，開始同步猜歌！
@@ -749,7 +782,7 @@
       </div>
     </div>
 
-    <!-- 曲庫與題數設定區 -->
+    <!-- 曲庫與難度設定區 -->
     <div class="settings-panel" id="settings-panel">
       <div class="filter-header">
         <span>🎯 勾選歌手（可複選混合）：</span>
@@ -767,10 +800,10 @@
         </div>
 
         <div class="pill-group">
-          <span class="pill-group-label">⏱ 秒數：</span>
-          <button class="diff-btn active" data-sec="5" data-pts="30">5秒 (+30)</button>
-          <button class="diff-btn" data-sec="10" data-pts="20">10秒 (+20)</button>
-          <button class="diff-btn" data-sec="25" data-pts="10">25秒 (+10)</button>
+          <span class="pill-group-label">⏱ 難度與時間：</span>
+          <button class="diff-btn active" data-label="普通模式" data-sec="20" data-pts="10">普通 20秒</button>
+          <button class="diff-btn" data-label="困難模式" data-sec="10" data-pts="20">困難 10秒</button>
+          <button class="diff-btn" data-label="地獄模式" data-sec="5" data-pts="30">地獄 5秒</button>
         </div>
       </div>
     </div>
@@ -779,8 +812,20 @@
     <div id="game-area" style="display: none;">
       <div class="players-scoreboard" id="players-scoreboard"></div>
 
+      <!-- 猜題剩餘時間倒數條 -->
+      <div class="timer-container" id="timer-container">
+        <div class="timer-header">
+          <span id="timer-label">⏳ 剩餘猜題時間</span>
+          <span class="timer-seconds" id="timer-seconds">20.0 秒</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timer-fill"></div>
+        </div>
+      </div>
+
       <div class="turntable-stage">
         <div class="round-pill" id="progress-text">第 1 / 10 題</div>
+        <div class="diff-pill" id="diff-badge">普通模式 20秒</div>
 
         <div class="vinyl-deck">
           <div class="vinyl-disc" id="vinyl-disc">
@@ -798,10 +843,7 @@
         </div>
 
         <div class="status-badge" id="status-text">準備就緒</div>
-        <button class="play-btn" id="play-btn">▶ 放下唱針播放</button>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="progress-bar"></div>
-        </div>
+        <button class="play-btn" id="play-btn">▶ 重聽片段</button>
       </div>
 
       <div class="options-grid" id="options-container"></div>
@@ -853,17 +895,21 @@
     let catalogsReady = false;
     let selectedArtists = new Set(ARTISTS.map((a) => a.key));
     let totalQuestions = 10;
-    let clipDuration = 5;
-    let basePoints = 30;
+
+    // 預設普通模式：20 秒
+    let diffLabel = "普通模式";
+    let guessTimeLimit = 20;
+    let basePoints = 10;
 
     // 連線狀態變數
     let peer = null;
     let myPeerId = "";
     let myName = "";
     let role = "solo"; // 'solo' | 'host' | 'guest'
-    let hostConn = null; // guest 用來連向 host
-    let guestConns = {}; // host 儲存所有 guest 連線 { peerId: conn }
-    let roomPlayers = {}; // { peerId: { id, name, score, streak, isHost, answeredThisQ, lastCorrect } }
+    let hostConn = null;
+    let guestConns = {};
+    // roomPlayers[id] = { id, name, score, streak, isHost, answeredThisQ, chosenTitle, lastCorrect, timedOut }
+    let roomPlayers = {};
 
     // 遊戲進行狀態
     let currentQuestionIndex = 0;
@@ -874,10 +920,11 @@
     let clipStartTime = 0;
     let questionStartTimestamp = 0;
     let myAnswered = false;
+    let questionRevealed = false;
 
     const audio = new Audio();
-    let playTimer = null;
-    let progressInterval = null;
+    let audioStopTimer = null;
+    let countdownInterval = null;
 
     // DOM
     const nicknameInput = document.getElementById("nickname-input");
@@ -899,6 +946,11 @@
     const summaryScreen = document.getElementById("summary-screen");
     const playersScoreboard = document.getElementById("players-scoreboard");
     const progressTextEl = document.getElementById("progress-text");
+    const diffBadgeEl = document.getElementById("diff-badge");
+
+    const timerLabelEl = document.getElementById("timer-label");
+    const timerSecondsEl = document.getElementById("timer-seconds");
+    const timerFillEl = document.getElementById("timer-fill");
 
     const vinylDisc = document.getElementById("vinyl-disc");
     const tonearm = document.getElementById("tonearm");
@@ -906,7 +958,6 @@
     const vinylCover = document.getElementById("vinyl-cover");
     const statusText = document.getElementById("status-text");
     const playBtn = document.getElementById("play-btn");
-    const progressBar = document.getElementById("progress-bar");
     const optionsContainer = document.getElementById("options-container");
     const feedback = document.getElementById("feedback");
     const revealCard = document.getElementById("reveal-card");
@@ -921,7 +972,6 @@
     const allRoundListEl = document.getElementById("all-round-list");
     const restartBtn = document.getElementById("restart-btn");
 
-    // 檢查網址是否帶有邀請房號 ?room=xxxx
     const urlParams = new URLSearchParams(window.location.search);
     const invitedRoomId = urlParams.get("room");
     if (invitedRoomId) {
@@ -931,7 +981,6 @@
       settingsPanel.classList.add("locked");
     }
 
-    // 預載曲庫
     async function fetchArtistCatalog(artistObj) {
       if (artistPools[artistObj.key]) return artistPools[artistObj.key];
       const seenTitles = new Set();
@@ -1021,13 +1070,16 @@
       });
     });
 
+    // 難度與時間切換（普通 20 秒 / 困難 10 秒 / 地獄 5 秒）
     document.querySelectorAll(".diff-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (role === "guest") return;
         document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        clipDuration = parseInt(btn.dataset.sec, 10);
+        diffLabel = btn.dataset.label;
+        guessTimeLimit = parseInt(btn.dataset.sec, 10);
         basePoints = parseInt(btn.dataset.pts, 10);
+        if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
       });
     });
 
@@ -1047,7 +1099,7 @@
       return nicknameInput.value.trim() || `玩家_${Math.floor(100 + Math.random() * 900)}`;
     }
 
-    // --- 單人練習模式 ---
+    // --- 單人練習 ---
     soloModeBtn.addEventListener("click", () => {
       if (!catalogsReady) {
         alert("曲庫還在同步中，請稍候 2 秒再按！");
@@ -1073,7 +1125,7 @@
       prepareHostQuestion();
     }
 
-    // --- 房主：建立連線房間 ---
+    // --- 房主開房 ---
     createRoomBtn.addEventListener("click", () => {
       if (!catalogsReady) {
         alert("曲庫還在同步中，請稍候 2 秒再建立房間！");
@@ -1091,10 +1143,8 @@
         myPeerId = id;
         roomPlayers[id] = { id, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
 
-        // 產生帶有 ?room=id 的完整分享網址
         const baseUrl = window.location.origin + window.location.pathname;
-        const inviteUrl = `${baseUrl}?room=${id}`;
-        shareUrlInput.value = inviteUrl;
+        shareUrlInput.value = `${baseUrl}?room=${id}`;
         shareBox.style.display = "block";
         hostStartWrap.style.display = "block";
         createRoomBtn.style.display = "none";
@@ -1124,7 +1174,7 @@
       setTimeout(() => { copyLinkBtn.textContent = "📋 複製連結"; }, 2000);
     });
 
-    // --- 訪客：透過邀請連結加入房間 ---
+    // --- 訪客進房 ---
     joinRoomBtn.addEventListener("click", () => {
       myName = getMyNickname();
       joinRoomBtn.disabled = true;
@@ -1178,7 +1228,6 @@
       broadcast({ type: "ROOM_STATE", roomPlayers });
     }
 
-    // 房主收到來自訪客的訊息
     function handleHostReceiveData(conn, data) {
       if (data.type === "JOIN") {
         guestConns[conn.peer] = conn;
@@ -1192,11 +1241,10 @@
         };
         broadcastRoomState();
       } else if (data.type === "SUBMIT_ANSWER") {
-        processPlayerAnswer(conn.peer, data.isCorrect, data.elapsedSec);
+        processPlayerAnswer(conn.peer, data.chosenTitle, data.elapsedSec);
       }
     }
 
-    // 訪客收到來自房主的廣播
     function handleGuestReceiveData(data) {
       if (data.type === "ROOM_STATE") {
         roomPlayers = data.roomPlayers;
@@ -1206,13 +1254,19 @@
         roomPlayers = data.roomPlayers;
         currentQuestionIndex = data.qIndex;
         totalQuestions = data.totalQ;
-        clipDuration = data.clipDuration;
+        diffLabel = data.diffLabel;
+        guessTimeLimit = data.guessTimeLimit;
         basePoints = data.basePoints;
         currentSong = data.song;
         currentChoices = data.choices;
         clipStartTime = data.clipStartTime;
         renderQuestionUI();
+      } else if (data.type === "PLAYER_LOCKED") {
+        // 某位玩家鎖定了答案（尚未公布對錯）
+        roomPlayers = data.roomPlayers;
+        renderScoreboard();
       } else if (data.type === "REVEAL_ALL") {
+        // 全員完成或時間到，同步公布答案！
         roomPlayers = data.roomPlayers;
         revealQuestionOutcome();
       } else if (data.type === "GAME_OVER") {
@@ -1221,7 +1275,6 @@
       }
     }
 
-    // 房主按下開始對戰
     hostStartBtn.addEventListener("click", () => {
       const pool = getActivePool();
       if (pool.length < 4) {
@@ -1239,11 +1292,12 @@
       prepareHostQuestion();
     });
 
-    // 房主準備新題目並廣播給所有人
     function prepareHostQuestion() {
       Object.values(roomPlayers).forEach((p) => {
         p.answeredThisQ = false;
+        p.chosenTitle = null;
         p.lastCorrect = null;
+        p.timedOut = false;
       });
 
       currentSong = roundSongs[currentQuestionIndex];
@@ -1251,7 +1305,7 @@
       const distractors = shuffle(pool.filter((s) => s.title !== currentSong.title)).slice(0, 3);
       currentChoices = shuffle([currentSong, ...distractors]).map((s) => s.title);
 
-      const maxOffset = Math.max(0, 29 - clipDuration);
+      const maxOffset = Math.max(0, 29 - guessTimeLimit);
       clipStartTime = Math.floor(Math.random() * maxOffset);
 
       if (role === "host") {
@@ -1260,7 +1314,8 @@
           roomPlayers,
           qIndex: currentQuestionIndex,
           totalQ: roundSongs.length,
-          clipDuration,
+          diffLabel,
+          guessTimeLimit,
           basePoints,
           song: currentSong,
           choices: currentChoices,
@@ -1271,10 +1326,10 @@
       renderQuestionUI();
     }
 
-    // 渲染題目畫面（房主與訪客共用）
     function renderQuestionUI() {
       myAnswered = false;
-      stopPlayback();
+      questionRevealed = false;
+      stopAllTimers();
       summaryScreen.style.display = "none";
       gameArea.style.display = "block";
       hostStartWrap.style.display = "none";
@@ -1290,9 +1345,8 @@
 
       const totalQ = role === "solo" || role === "host" ? roundSongs.length : totalQuestions;
       progressTextEl.textContent = `第 ${currentQuestionIndex + 1} / ${totalQ} 題`;
-      statusText.textContent = role === "solo"
-        ? "聽黑膠猜歌名！"
-        : "⚡ 同步搶答！越快答對分數越高！";
+      diffBadgeEl.textContent = `${diffLabel} ${guessTimeLimit}秒`;
+      statusText.textContent = "全員作答完成（或倒數結束）才公布答案！";
 
       renderScoreboard();
 
@@ -1306,7 +1360,72 @@
       });
 
       questionStartTimestamp = Date.now();
+      startCountdownTimer();
       playSnippet();
+    }
+
+    // 啟動 20 / 10 / 5 秒猜題倒數計時器
+    function startCountdownTimer() {
+      timerLabelEl.textContent = "⏳ 剩餘猜題時間";
+      timerSecondsEl.classList.remove("urgent");
+      timerFillEl.classList.remove("urgent");
+      timerFillEl.style.width = "100%";
+
+      countdownInterval = setInterval(() => {
+        if (questionRevealed) {
+          clearInterval(countdownInterval);
+          return;
+        }
+        const elapsed = (Date.now() - questionStartTimestamp) / 1000;
+        const remaining = Math.max(0, guessTimeLimit - elapsed);
+        const pct = (remaining / guessTimeLimit) * 100;
+
+        timerSecondsEl.textContent = `${remaining.toFixed(1)} 秒`;
+        timerFillEl.style.width = `${pct}%`;
+
+        if (remaining <= 3) {
+          timerSecondsEl.classList.add("urgent");
+          timerFillEl.classList.add("urgent");
+        }
+
+        // 時間到！自動送出未作答狀態並強制公布答案
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          handleTimeUp();
+        }
+      }, 100);
+    }
+
+    function handleTimeUp() {
+      if (questionRevealed) return;
+
+      // 若自己還沒作答，紀錄為超時答錯
+      if (!myAnswered) {
+        myAnswered = true;
+        document.querySelectorAll(".option-btn").forEach((b) => (b.disabled = true));
+        myRoundHistory.push({
+          song: currentSong,
+          isCorrect: false,
+          userChoice: "⏰ 超過時間未作答"
+        });
+      }
+
+      // 房主或單人模式負責把所有尚未作答的人結算為超時，並廣播公布答案
+      if (role === "host" || role === "solo") {
+        Object.values(roomPlayers).forEach((p) => {
+          if (!p.answeredThisQ) {
+            p.answeredThisQ = true;
+            p.chosenTitle = null;
+            p.lastCorrect = false;
+            p.timedOut = true;
+            p.streak = 0;
+          }
+        });
+        if (role === "host") {
+          broadcast({ type: "REVEAL_ALL", roomPlayers });
+        }
+        revealQuestionOutcome();
+      }
     }
 
     function renderScoreboard() {
@@ -1314,10 +1433,22 @@
       Object.values(roomPlayers).forEach((p) => {
         const card = document.createElement("div");
         card.className = `player-card ${p.id === myPeerId ? "is-me" : ""}`;
-        let stateTag = "思考中...";
-        if (p.answeredThisQ) {
-          stateTag = p.lastCorrect ? "✅ 已答對" : "❌ 答錯";
+
+        let stateTag = "🤔 思考中...";
+        if (!questionRevealed) {
+          // 尚未揭曉答案前，只顯示「已鎖定」，絕對不透漏誰對誰錯
+          if (p.answeredThisQ) {
+            stateTag = "🔒 已鎖定答案";
+          }
+        } else {
+          // 揭曉答案後才顯示各自的對錯結果
+          if (p.timedOut) {
+            stateTag = "⏰ 超時未答";
+          } else {
+            stateTag = p.lastCorrect ? "✅ 答對了" : "❌ 答錯了";
+          }
         }
+
         card.innerHTML = `
           <div class="p-status">${stateTag}</div>
           <div class="p-name">${p.name} ${p.id === myPeerId ? "(我)" : ""}</div>
@@ -1327,59 +1458,52 @@
       });
     }
 
-    function stopPlayback() {
-      if (playTimer) clearTimeout(playTimer);
-      if (progressInterval) clearInterval(progressInterval);
+    function stopAllTimers() {
+      if (audioStopTimer) clearTimeout(audioStopTimer);
+      if (countdownInterval) clearInterval(countdownInterval);
       audio.pause();
       vinylDisc.classList.remove("spinning");
       tonearm.classList.remove("active");
-      progressBar.style.width = "0%";
-      if (currentSong) {
-        playBtn.textContent = `▶ 再聽一次 (${clipDuration}秒)`;
-      }
     }
 
     function playSnippet() {
       if (!currentSong || !currentSong.previewUrl) return;
-      stopPlayback();
+      if (audioStopTimer) clearTimeout(audioStopTimer);
+      audio.pause();
 
       audio.src = currentSong.previewUrl;
       audio.currentTime = clipStartTime;
       audio.play().then(() => {
         vinylDisc.classList.add("spinning");
         tonearm.classList.add("active");
-        playBtn.textContent = "🔊 黑膠旋轉播放中...";
+        playBtn.textContent = "🔊 黑膠播放中...";
 
-        const startTime = Date.now();
-        progressInterval = setInterval(() => {
-          const elapsed = (Date.now() - startTime) / 1000;
-          const pct = Math.min(100, (elapsed / clipDuration) * 100);
-          progressBar.style.width = `${pct}%`;
-        }, 50);
-
-        playTimer = setTimeout(() => {
-          stopPlayback();
-        }, clipDuration * 1000);
+        audioStopTimer = setTimeout(() => {
+          audio.pause();
+          vinylDisc.classList.remove("spinning");
+          tonearm.classList.remove("active");
+          playBtn.textContent = `▶ 重聽片段 (${guessTimeLimit}秒)`;
+        }, guessTimeLimit * 1000);
       }).catch(() => {
-        statusText.textContent = "請點擊「放下唱針播放」開始聽歌";
+        statusText.textContent = "請點擊「重聽片段」播放音樂";
       });
     }
 
     playBtn.addEventListener("click", playSnippet);
 
-    // 玩家點擊選項作答
+    // 玩家點擊選項作答（先鎖定，等全員選好才公布答案）
     function handleMyGuess(selectedBtn, selectedTitle) {
-      if (myAnswered) return;
+      if (myAnswered || questionRevealed) return;
       myAnswered = true;
 
       const isCorrect = selectedTitle === currentSong.title;
       const elapsedSec = (Date.now() - questionStartTimestamp) / 1000;
 
-      // 鎖定自己的按鈕並標示自己的選擇
+      // 鎖定自己的選項並套用金色「已鎖定」樣式（先不顯示綠/紅對錯）
       document.querySelectorAll(".option-btn").forEach((btn) => {
         btn.disabled = true;
         if (btn === selectedBtn) {
-          btn.classList.add(isCorrect ? "correct" : "wrong");
+          btn.classList.add("locked-choice");
         }
       });
 
@@ -1390,25 +1514,27 @@
       });
 
       if (role === "guest") {
-        feedback.style.color = isCorrect ? "#a5d6a7" : "#ef9a9a";
-        feedback.textContent = isCorrect ? "你答對了！等待其他玩家作答..." : "你答錯了！等待揭曉答案...";
-        hostConn.send({ type: "SUBMIT_ANSWER", isCorrect, elapsedSec });
+        feedback.style.color = "#e0a96d";
+        feedback.textContent = `🔒 你已選擇《${selectedTitle}》，等待朋友作答後一起公布答案...`;
+        hostConn.send({ type: "SUBMIT_ANSWER", chosenTitle: selectedTitle, elapsedSec });
       } else {
-        processPlayerAnswer(myPeerId, isCorrect, elapsedSec);
+        processPlayerAnswer(myPeerId, selectedTitle, elapsedSec);
       }
     }
 
-    // 房主統一計算分數並檢查是否全員作答完畢
-    function processPlayerAnswer(playerId, isCorrect, elapsedSec) {
+    // 房主處理每位玩家的作答，確認「全部人都好了」才廣播公布答案
+    function processPlayerAnswer(playerId, chosenTitle, elapsedSec) {
       const p = roomPlayers[playerId];
-      if (!p || p.answeredThisQ) return;
+      if (!p || p.answeredThisQ || questionRevealed) return;
 
+      const isCorrect = chosenTitle === currentSong.title;
       p.answeredThisQ = true;
+      p.chosenTitle = chosenTitle;
       p.lastCorrect = isCorrect;
+      p.timedOut = false;
 
       if (isCorrect) {
-        // 速度獎勵：越快作答額外加越多分（最高 +15 分）
-        const speedBonus = Math.max(0, Math.round(15 - elapsedSec));
+        const speedBonus = Math.max(0, Math.round((guessTimeLimit - elapsedSec) * 0.5));
         const comboBonus = p.streak * 5;
         p.score += basePoints + speedBonus + comboBonus;
         p.streak += 1;
@@ -1416,36 +1542,60 @@
         p.streak = 0;
       }
 
-      renderScoreboard();
-
       const allDone = Object.values(roomPlayers).every((player) => player.answeredThisQ);
+
       if (allDone) {
+        // 全員都選好了！同步公布答案
         if (role === "host") {
           broadcast({ type: "REVEAL_ALL", roomPlayers });
         }
         revealQuestionOutcome();
-      } else if (playerId === myPeerId) {
-        feedback.style.color = isCorrect ? "#a5d6a7" : "#ef9a9a";
-        feedback.textContent = isCorrect ? "答對了！等待朋友作答中..." : "答錯了！等待朋友作答中...";
+      } else {
+        // 還有人沒選好：通知大家更新「🔒 已鎖定答案」狀態，繼續等待
+        if (role === "host") {
+          broadcast({ type: "PLAYER_LOCKED", roomPlayers });
+        }
+        renderScoreboard();
+        if (playerId === myPeerId) {
+          feedback.style.color = "#e0a96d";
+          feedback.textContent = `🔒 你已鎖定《${chosenTitle}》，等待朋友選好後一起公布答案...`;
+        }
       }
     }
 
-    // 全員作答完畢，同步揭曉正確答案與黑膠封面
+    // 全員都好了（或時間到）：正式公布正確答案與黑膠封面
     function revealQuestionOutcome() {
+      if (questionRevealed) return;
+      questionRevealed = true;
+      stopAllTimers();
+
+      timerLabelEl.textContent = "✅ 本題答案已揭曉";
+      timerSecondsEl.textContent = "0.0 秒";
+      timerSecondsEl.classList.remove("urgent");
+      timerFillEl.classList.remove("urgent");
+      timerFillEl.style.width = "0%";
+
       renderScoreboard();
 
+      const me = roomPlayers[myPeerId];
       document.querySelectorAll(".option-btn").forEach((btn) => {
         btn.disabled = true;
+        btn.classList.remove("locked-choice");
         if (btn.dataset.title === currentSong.title) {
           btn.classList.add("correct");
+        } else if (me && me.chosenTitle === btn.dataset.title && !me.lastCorrect) {
+          btn.classList.add("wrong");
         }
       });
 
-      const me = roomPlayers[myPeerId];
+      // 顯示雙方各自的作答結果摘要
+      const summaryTexts = Object.values(roomPlayers).map((p) => {
+        if (p.timedOut) return `${p.name}：超時未答`;
+        return `${p.name}：選《${p.chosenTitle}》(${p.lastCorrect ? "⭕" : "❌"})`;
+      });
+
       feedback.style.color = me && me.lastCorrect ? "#a5d6a7" : "#ef9a9a";
-      feedback.textContent = me && me.lastCorrect
-        ? `🎉 答對了！這張黑膠是《${currentSong.title}》`
-        : `答案揭曉：這張黑膠是《${currentSong.title}》`;
+      feedback.textContent = `正解《${currentSong.title}》｜ ${summaryTexts.join(" ・ ")}`;
 
       if (currentSong.cover) {
         mysteryIcon.style.display = "none";
@@ -1462,7 +1612,6 @@
       revealAlbum.textContent = `收錄專輯：《${currentSong.album}》`;
       revealCard.style.display = "flex";
 
-      // 只有房主或單人模式可以按下一題
       if (role === "host" || role === "solo") {
         nextBtn.textContent = currentQuestionIndex + 1 >= roundSongs.length
           ? "🏆 查看最終排行榜與錯題列表 →"
@@ -1486,7 +1635,7 @@
     });
 
     function showSummary() {
-      stopPlayback();
+      stopAllTimers();
       gameArea.style.display = "none";
       summaryScreen.style.display = "block";
 
@@ -1561,6 +1710,7 @@
   </script>
 </body>
 </html>
+
 
 
 
