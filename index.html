@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黑膠唱片機・雙人同步猜歌對戰</title>
+  <title>黑膠唱片機・最多 4 人同步猜歌對戰</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -36,7 +36,7 @@
 
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       background: var(--card);
       border-radius: 20px;
       padding: 26px;
@@ -134,11 +134,21 @@
       margin-top: 10px;
     }
 
-    .share-box-title {
+    .share-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
       font-size: 0.82rem;
       color: var(--accent);
-      margin-bottom: 6px;
       font-weight: 600;
+    }
+
+    .capacity-badge {
+      background: rgba(224, 169, 109, 0.2);
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-size: 0.78rem;
     }
 
     .share-url-row {
@@ -156,24 +166,43 @@
       font-size: 0.82rem;
     }
 
-    .room-members {
-      display: flex;
-      flex-wrap: wrap;
+    /* 4 人席位格 */
+    .room-slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-top: 12px;
     }
 
-    .member-tag {
-      padding: 5px 12px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 0.82rem;
+    .slot-box {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .slot-box.occupied {
+      border-style: solid;
+      border-color: rgba(224, 169, 109, 0.45);
+      background: rgba(224, 169, 109, 0.1);
       color: var(--text);
     }
 
-    .member-tag.host {
-      border: 1px solid var(--accent);
+    .slot-box .slot-tag {
+      font-size: 0.7rem;
       color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .slot-box .slot-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* 設定區 */
@@ -274,10 +303,10 @@
       font-weight: 700;
     }
 
-    /* 即時記分板 */
+    /* 最多 4 人即時記分板 */
     .players-scoreboard {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -306,6 +335,9 @@
       font-size: 0.9rem;
       font-weight: 700;
       margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .player-card .p-score {
@@ -558,7 +590,6 @@
       border-color: var(--accent);
     }
 
-    /* 鎖定中（等待朋友作答）的樣式：不提前透漏對錯 */
     .option-btn.locked-choice {
       background: rgba(224, 169, 109, 0.24);
       border-color: var(--accent);
@@ -566,7 +597,6 @@
       font-weight: 700;
     }
 
-    /* 全員作答完才顯示的對錯樣式 */
     .option-btn.correct {
       background: rgba(76, 175, 80, 0.25);
       border-color: var(--correct);
@@ -614,7 +644,8 @@
       min-height: 24px;
       margin-bottom: 12px;
       font-weight: 600;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
+      line-height: 1.45;
     }
 
     .next-btn, .restart-btn {
@@ -656,7 +687,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-width: 420px;
+      max-width: 440px;
       margin: 0 auto;
     }
 
@@ -743,41 +774,46 @@
 
     @media (max-width: 540px) {
       .options-grid { grid-template-columns: 1fr; }
+      .room-slots { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>黑膠唱片機・雙人同步猜歌</h1>
-      <p>雙方都作答完成（或倒數結束）才同時揭曉答案！</p>
+      <h1>黑膠唱片機・4 人同步猜歌</h1>
+      <p>最多支援 4 人同時進房・全員鎖定答案才一起公布！</p>
     </header>
 
     <!-- 連線大廳面板 -->
     <div class="lobby-card" id="lobby-card">
       <div class="lobby-row">
         <input type="text" class="nickname-input" id="nickname-input" placeholder="輸入你的暱稱（例如：小美）" maxlength="12" />
-        <button class="btn-primary" id="create-room-btn">🔗 建立連線房間</button>
+        <button class="btn-primary" id="create-room-btn">🔗 建立 4 人房間</button>
         <button class="btn-secondary" id="solo-mode-btn">🎧 單人練習</button>
       </div>
 
       <div class="lobby-row" id="join-invite-row" style="display: none;">
-        <button class="btn-primary" id="join-room-btn" style="width: 100%;">🚀 加入朋友的房間</button>
+        <button class="btn-primary" id="join-room-btn" style="width: 100%;">🚀 加入朋友的房間（最多 4 人）</button>
       </div>
 
       <div class="share-box" id="share-box">
-        <div class="share-box-title">📤 複製下方連結傳給朋友，朋友點開就能直接進房：</div>
+        <div class="share-box-header">
+          <span>📤 分享連結給最多 3 位朋友一起進房：</span>
+          <span class="capacity-badge" id="capacity-badge">房間人數：1 / 4 人</span>
+        </div>
         <div class="share-url-row">
           <input type="text" class="share-url-input" id="share-url-input" readonly />
           <button class="btn-primary" id="copy-link-btn" style="padding: 8px 14px; font-size: 0.82rem;">📋 複製連結</button>
         </div>
       </div>
 
-      <div class="room-members" id="room-members"></div>
+      <!-- 4 人席位顯示框 -->
+      <div class="room-slots" id="room-slots" style="display: none;"></div>
 
       <div id="host-start-wrap" style="display: none; margin-top: 14px;">
         <button class="btn-primary" id="host-start-btn" style="width: 100%; padding: 13px; font-size: 1rem;">
-          ▶ 全員到齊，開始同步猜歌！
+          ▶ 人員到齊，開始同步猜歌！
         </button>
       </div>
     </div>
@@ -812,7 +848,6 @@
     <div id="game-area" style="display: none;">
       <div class="players-scoreboard" id="players-scoreboard"></div>
 
-      <!-- 猜題剩餘時間倒數條 -->
       <div class="timer-container" id="timer-container">
         <div class="timer-header">
           <span id="timer-label">⏳ 剩餘猜題時間</span>
@@ -882,8 +917,10 @@
   </div>
 
   <script>
+    const MAX_PLAYERS = 4; // 最多 4 人連線
+
     const ARTISTS = [
-      { key: "keshi", label: "keshi", queries: ["keshi", "keshi MISS ME", "keshi Requiem"], matchTerms: ["keshi"], country: "TW" },
+      { key: "keshi", label: "keshi", queries: ["keshi", "keshi miss me", "MISS ME keshi", "keshi Requiem"], matchTerms: ["keshi"], country: "TW" },
       { key: "Joji", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "TW" },
       { key: "Harry Styles", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "TW" },
       { key: "麋先生", label: "糜先生 MIXER", queries: ["糜先生", "MIXER 糜先生", "嗜愛動物 麋先生", "馬戲團運動 麋先生", "都是浪漫害的 麋先生", "去飛翔 麋先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
@@ -896,7 +933,6 @@
     let selectedArtists = new Set(ARTISTS.map((a) => a.key));
     let totalQuestions = 10;
 
-    // 預設普通模式：20 秒
     let diffLabel = "普通模式";
     let guessTimeLimit = 20;
     let basePoints = 10;
@@ -908,8 +944,7 @@
     let role = "solo"; // 'solo' | 'host' | 'guest'
     let hostConn = null;
     let guestConns = {};
-    // roomPlayers[id] = { id, name, score, streak, isHost, answeredThisQ, chosenTitle, lastCorrect, timedOut }
-    let roomPlayers = {};
+    let roomPlayers = {}; // { peerId: { id, slotNum, name, score, streak, isHost, answeredThisQ, chosenTitle, lastCorrect, timedOut } }
 
     // 遊戲進行狀態
     let currentQuestionIndex = 0;
@@ -933,9 +968,10 @@
     const joinInviteRow = document.getElementById("join-invite-row");
     const joinRoomBtn = document.getElementById("join-room-btn");
     const shareBox = document.getElementById("share-box");
+    const capacityBadge = document.getElementById("capacity-badge");
     const shareUrlInput = document.getElementById("share-url-input");
     const copyLinkBtn = document.getElementById("copy-link-btn");
-    const roomMembersEl = document.getElementById("room-members");
+    const roomSlotsEl = document.getElementById("room-slots");
     const hostStartWrap = document.getElementById("host-start-wrap");
     const hostStartBtn = document.getElementById("host-start-btn");
     const settingsPanel = document.getElementById("settings-panel");
@@ -1070,7 +1106,6 @@
       });
     });
 
-    // 難度與時間切換（普通 20 秒 / 困難 10 秒 / 地獄 5 秒）
     document.querySelectorAll(".diff-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (role === "guest") return;
@@ -1109,7 +1144,7 @@
       myName = getMyNickname();
       myPeerId = "solo_me";
       roomPlayers = {
-        solo_me: { id: "solo_me", name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false }
+        solo_me: { id: "solo_me", slotNum: 1, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false }
       };
       startSoloRound();
     });
@@ -1125,7 +1160,7 @@
       prepareHostQuestion();
     }
 
-    // --- 房主開房 ---
+    // --- 房主開房（最多 4 人）---
     createRoomBtn.addEventListener("click", () => {
       if (!catalogsReady) {
         alert("曲庫還在同步中，請稍候 2 秒再建立房間！");
@@ -1133,7 +1168,7 @@
       }
       myName = getMyNickname();
       createRoomBtn.disabled = true;
-      createRoomBtn.textContent = "⏳ 正在建立房間...";
+      createRoomBtn.textContent = "⏳ 正在建立 4 人房間...";
 
       const randomRoomCode = "vinyl-" + Math.random().toString(36).substring(2, 8);
       peer = new Peer(randomRoomCode);
@@ -1141,15 +1176,16 @@
       peer.on("open", (id) => {
         role = "host";
         myPeerId = id;
-        roomPlayers[id] = { id, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
+        roomPlayers[id] = { id, slotNum: 1, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
 
         const baseUrl = window.location.origin + window.location.pathname;
         shareUrlInput.value = `${baseUrl}?room=${id}`;
         shareBox.style.display = "block";
+        roomSlotsEl.style.display = "grid";
         hostStartWrap.style.display = "block";
         createRoomBtn.style.display = "none";
         soloModeBtn.style.display = "none";
-        renderRoomMembers();
+        renderRoomSlots();
       });
 
       peer.on("connection", (conn) => {
@@ -1157,6 +1193,7 @@
         conn.on("close", () => {
           delete guestConns[conn.peer];
           delete roomPlayers[conn.peer];
+          reassignSlotNumbers();
           broadcastRoomState();
         });
       });
@@ -1187,7 +1224,6 @@
         hostConn = peer.connect(invitedRoomId);
 
         hostConn.on("open", () => {
-          joinRoomBtn.textContent = "✅ 已連線！等待房主開始遊戲...";
           hostConn.send({ type: "JOIN", name: myName });
         });
 
@@ -1206,14 +1242,38 @@
       });
     });
 
-    function renderRoomMembers() {
-      roomMembersEl.innerHTML = "";
-      Object.values(roomPlayers).forEach((p) => {
-        const tag = document.createElement("span");
-        tag.className = `member-tag ${p.isHost ? "host" : ""}`;
-        tag.textContent = `${p.isHost ? "👑 " : "🎧 "}${p.name}`;
-        roomMembersEl.appendChild(tag);
+    function reassignSlotNumbers() {
+      const list = Object.values(roomPlayers);
+      list.forEach((p, idx) => {
+        p.slotNum = idx + 1;
       });
+    }
+
+    // 渲染 4 人席位框 (1P ~ 4P)
+    function renderRoomSlots() {
+      const currentList = Object.values(roomPlayers);
+      capacityBadge.textContent = `房間人數：${currentList.length} / ${MAX_PLAYERS} 人`;
+      roomSlotsEl.style.display = "grid";
+      roomSlotsEl.innerHTML = "";
+
+      for (let i = 0; i < MAX_PLAYERS; i++) {
+        const p = currentList[i];
+        const box = document.createElement("div");
+        if (p) {
+          box.className = "slot-box occupied";
+          box.innerHTML = `
+            <div class="slot-tag">${i + 1}P ${p.isHost ? "👑 房主" : "玩家"}</div>
+            <div class="slot-name">${p.name}</div>
+          `;
+        } else {
+          box.className = "slot-box";
+          box.innerHTML = `
+            <div class="slot-tag">${i + 1}P 空位</div>
+            <div class="slot-name">等待加入...</div>
+          `;
+        }
+        roomSlotsEl.appendChild(box);
+      }
     }
 
     function broadcast(payload) {
@@ -1223,16 +1283,25 @@
     }
 
     function broadcastRoomState() {
-      renderRoomMembers();
+      renderRoomSlots();
       renderScoreboard();
       broadcast({ type: "ROOM_STATE", roomPlayers });
     }
 
     function handleHostReceiveData(conn, data) {
       if (data.type === "JOIN") {
+        const currentCount = Object.keys(roomPlayers).length;
+        if (currentCount >= MAX_PLAYERS) {
+          // 超過 4 人，通知訪客房間已滿並斷開
+          conn.send({ type: "ROOM_FULL" });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+
         guestConns[conn.peer] = conn;
         roomPlayers[conn.peer] = {
           id: conn.peer,
+          slotNum: currentCount + 1,
           name: data.name,
           score: 0,
           streak: 0,
@@ -1246,9 +1315,16 @@
     }
 
     function handleGuestReceiveData(data) {
+      if (data.type === "ROOM_FULL") {
+        alert("這個房間已經滿 4 個人囉！請房主開新房間再邀請。");
+        joinRoomBtn.disabled = false;
+        joinRoomBtn.textContent = "❌ 房間已滿（上限 4 人）";
+        return;
+      }
       if (data.type === "ROOM_STATE") {
         roomPlayers = data.roomPlayers;
-        renderRoomMembers();
+        joinRoomBtn.textContent = `✅ 已進房（目前 ${Object.keys(roomPlayers).length}/4 人），等待房主開始...`;
+        renderRoomSlots();
         renderScoreboard();
       } else if (data.type === "NEW_QUESTION") {
         roomPlayers = data.roomPlayers;
@@ -1262,11 +1338,9 @@
         clipStartTime = data.clipStartTime;
         renderQuestionUI();
       } else if (data.type === "PLAYER_LOCKED") {
-        // 某位玩家鎖定了答案（尚未公布對錯）
         roomPlayers = data.roomPlayers;
         renderScoreboard();
       } else if (data.type === "REVEAL_ALL") {
-        // 全員完成或時間到，同步公布答案！
         roomPlayers = data.roomPlayers;
         revealQuestionOutcome();
       } else if (data.type === "GAME_OVER") {
@@ -1344,9 +1418,12 @@
       mysteryIcon.style.display = "block";
 
       const totalQ = role === "solo" || role === "host" ? roundSongs.length : totalQuestions;
+      const pCount = Object.keys(roomPlayers).length;
       progressTextEl.textContent = `第 ${currentQuestionIndex + 1} / ${totalQ} 題`;
       diffBadgeEl.textContent = `${diffLabel} ${guessTimeLimit}秒`;
-      statusText.textContent = "全員作答完成（或倒數結束）才公布答案！";
+      statusText.textContent = pCount > 1
+        ? `全員 ${pCount} 人都作答完成（或倒數結束）才公布答案！`
+        : `聽黑膠猜歌名！`;
 
       renderScoreboard();
 
@@ -1364,7 +1441,6 @@
       playSnippet();
     }
 
-    // 啟動 20 / 10 / 5 秒猜題倒數計時器
     function startCountdownTimer() {
       timerLabelEl.textContent = "⏳ 剩餘猜題時間";
       timerSecondsEl.classList.remove("urgent");
@@ -1388,7 +1464,6 @@
           timerFillEl.classList.add("urgent");
         }
 
-        // 時間到！自動送出未作答狀態並強制公布答案
         if (remaining <= 0) {
           clearInterval(countdownInterval);
           handleTimeUp();
@@ -1399,7 +1474,6 @@
     function handleTimeUp() {
       if (questionRevealed) return;
 
-      // 若自己還沒作答，紀錄為超時答錯
       if (!myAnswered) {
         myAnswered = true;
         document.querySelectorAll(".option-btn").forEach((b) => (b.disabled = true));
@@ -1410,7 +1484,6 @@
         });
       }
 
-      // 房主或單人模式負責把所有尚未作答的人結算為超時，並廣播公布答案
       if (role === "host" || role === "solo") {
         Object.values(roomPlayers).forEach((p) => {
           if (!p.answeredThisQ) {
@@ -1436,12 +1509,10 @@
 
         let stateTag = "🤔 思考中...";
         if (!questionRevealed) {
-          // 尚未揭曉答案前，只顯示「已鎖定」，絕對不透漏誰對誰錯
           if (p.answeredThisQ) {
             stateTag = "🔒 已鎖定答案";
           }
         } else {
-          // 揭曉答案後才顯示各自的對錯結果
           if (p.timedOut) {
             stateTag = "⏰ 超時未答";
           } else {
@@ -1451,7 +1522,7 @@
 
         card.innerHTML = `
           <div class="p-status">${stateTag}</div>
-          <div class="p-name">${p.name} ${p.id === myPeerId ? "(我)" : ""}</div>
+          <div class="p-name">${p.slotNum}P ${p.name} ${p.id === myPeerId ? "(我)" : ""}</div>
           <div class="p-score">${p.score} 分</div>
         `;
         playersScoreboard.appendChild(card);
@@ -1491,7 +1562,6 @@
 
     playBtn.addEventListener("click", playSnippet);
 
-    // 玩家點擊選項作答（先鎖定，等全員選好才公布答案）
     function handleMyGuess(selectedBtn, selectedTitle) {
       if (myAnswered || questionRevealed) return;
       myAnswered = true;
@@ -1499,7 +1569,6 @@
       const isCorrect = selectedTitle === currentSong.title;
       const elapsedSec = (Date.now() - questionStartTimestamp) / 1000;
 
-      // 鎖定自己的選項並套用金色「已鎖定」樣式（先不顯示綠/紅對錯）
       document.querySelectorAll(".option-btn").forEach((btn) => {
         btn.disabled = true;
         if (btn === selectedBtn) {
@@ -1515,14 +1584,13 @@
 
       if (role === "guest") {
         feedback.style.color = "#e0a96d";
-        feedback.textContent = `🔒 你已選擇《${selectedTitle}》，等待朋友作答後一起公布答案...`;
+        feedback.textContent = `🔒 你已選擇《${selectedTitle}》，等待其他人作答後一起公布答案...`;
         hostConn.send({ type: "SUBMIT_ANSWER", chosenTitle: selectedTitle, elapsedSec });
       } else {
         processPlayerAnswer(myPeerId, selectedTitle, elapsedSec);
       }
     }
 
-    // 房主處理每位玩家的作答，確認「全部人都好了」才廣播公布答案
     function processPlayerAnswer(playerId, chosenTitle, elapsedSec) {
       const p = roomPlayers[playerId];
       if (!p || p.answeredThisQ || questionRevealed) return;
@@ -1545,25 +1613,23 @@
       const allDone = Object.values(roomPlayers).every((player) => player.answeredThisQ);
 
       if (allDone) {
-        // 全員都選好了！同步公布答案
         if (role === "host") {
           broadcast({ type: "REVEAL_ALL", roomPlayers });
         }
         revealQuestionOutcome();
       } else {
-        // 還有人沒選好：通知大家更新「🔒 已鎖定答案」狀態，繼續等待
         if (role === "host") {
           broadcast({ type: "PLAYER_LOCKED", roomPlayers });
         }
         renderScoreboard();
         if (playerId === myPeerId) {
+          const leftCount = Object.values(roomPlayers).filter((x) => !x.answeredThisQ).length;
           feedback.style.color = "#e0a96d";
-          feedback.textContent = `🔒 你已鎖定《${chosenTitle}》，等待朋友選好後一起公布答案...`;
+          feedback.textContent = `🔒 你已鎖定《${chosenTitle}》，還有 ${leftCount} 位玩家作答中...`;
         }
       }
     }
 
-    // 全員都好了（或時間到）：正式公布正確答案與黑膠封面
     function revealQuestionOutcome() {
       if (questionRevealed) return;
       questionRevealed = true;
@@ -1588,10 +1654,9 @@
         }
       });
 
-      // 顯示雙方各自的作答結果摘要
       const summaryTexts = Object.values(roomPlayers).map((p) => {
-        if (p.timedOut) return `${p.name}：超時未答`;
-        return `${p.name}：選《${p.chosenTitle}》(${p.lastCorrect ? "⭕" : "❌"})`;
+        if (p.timedOut) return `${p.name}：超時`;
+        return `${p.name}：《${p.chosenTitle}》(${p.lastCorrect ? "⭕" : "❌"})`;
       });
 
       feedback.style.color = me && me.lastCorrect ? "#a5d6a7" : "#ef9a9a";
@@ -1641,12 +1706,12 @@
 
       const ranked = Object.values(roomPlayers).sort((a, b) => b.score - a.score);
       rankListEl.innerHTML = "";
-      const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+      const medals = ["🥇", "🥈", "🥉", "4️⃣"];
       ranked.forEach((p, idx) => {
         const row = document.createElement("div");
         row.className = `rank-row ${idx === 0 ? "first" : ""}`;
         row.innerHTML = `
-          <span>${medals[idx] || "🎵"} ${p.name}</span>
+          <span>${medals[idx] || "🎵"} ${p.slotNum}P ${p.name}</span>
           <span>${p.score} 分</span>
         `;
         rankListEl.appendChild(row);
@@ -1710,6 +1775,7 @@
   </script>
 </body>
 </html>
+
 
 
 
