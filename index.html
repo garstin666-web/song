@@ -6,16 +6,7 @@
   <title>黑膠唱片機・最多 4 人同步猜歌對戰</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
-    :root {
-      --bg: #0b0b0f;
-      --card: #16161f;
-      --accent: #e0a96d;
-      --accent-hover: #f3c189;
-      --text: #f4f4f7;
-      --muted: #8e8e9e;
-      --correct: #4caf50;
-      --wrong: #e55353;
-    }
+    :root { --bg: #0b0b0f; --card: #16161f; --accent: #e0a96d; --accent-hover: #f3c189; --text: #f4f4f7; --muted: #8e8e9e; --correct: #4caf50; --wrong: #e55353; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 18px; }
     .container { width: 100%; max-width: 820px; background: var(--card); border-radius: 20px; padding: 26px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); }
@@ -129,7 +120,6 @@
       <h1>黑膠唱片機・4 人同步猜歌</h1>
       <p>西洋饒舌 / 西洋抒情 R&B / 韓團 / 華語饒舌 / 中文流行・最高 30 題同步對戰</p>
     </header>
-
     <div class="lobby-card" id="lobby-card">
       <div class="lobby-row">
         <input type="text" class="nickname-input" id="nickname-input" placeholder="輸入或隨時修改你的暱稱（例如：小美）" maxlength="12" />
@@ -154,10 +144,9 @@
         <button class="btn-primary" id="host-start-btn" style="width: 100%; padding: 13px; font-size: 1rem;">▶ 人員到齊，開始同步猜歌！</button>
       </div>
     </div>
-
     <div class="settings-panel" id="settings-panel">
       <div class="filter-header">
-        <span>🎯 依曲風勾選歌手 / 團體（可單選或跨區混搭）：</span>
+        <span id="catalog-progress-text">✅ 內建曲庫已就緒（可自由勾選）：</span>
         <button class="select-all-btn" id="select-all-btn">全部全選</button>
       </div>
       <div class="genre-groups" id="genre-groups"></div>
@@ -178,7 +167,6 @@
         </div>
       </div>
     </div>
-
     <div id="game-area" style="display: none;">
       <div class="players-scoreboard" id="players-scoreboard"></div>
       <div class="timer-container" id="timer-container">
@@ -219,7 +207,6 @@
       </div>
       <button class="next-btn" id="next-btn">換下一張黑膠 →</button>
     </div>
-
     <div class="summary-screen" id="summary-screen">
       <div class="podium-box">
         <h2>🏆 本局最終排行榜</h2>
@@ -236,7 +223,6 @@
       <button class="restart-btn" id="restart-btn">🔄 再開新的一局</button>
     </div>
   </div>
-
   <script>
     const MAX_PLAYERS = 4;
     const GENRE_CONFIG = [
@@ -248,27 +234,24 @@
     ];
 
     const ARTISTS = [
-      // 西洋饒舌
-      { key: "The Kid LAROI", genre: "western-rap", label: "The Kid LAROI", queries: ["The Kid LAROI", "The Kid LAROI BEFORE I FORGET", "The Kid LAROI Flower In A Hurricane"], matchTerms: ["the kid laroi"], country: "US" },
+      { key: "The Kid LAROI", genre: "western-rap", label: "The Kid LAROI", queries: ["The Kid LAROI", "The Kid LAROI BEFORE I FORGET"], matchTerms: ["the kid laroi"], country: "US" },
       { key: "Post Malone", genre: "western-rap", label: "Post Malone", queries: ["Post Malone"], matchTerms: ["post malone"], country: "US" },
       { key: "Juice WRLD", genre: "western-rap", label: "Juice WRLD", queries: ["Juice WRLD"], matchTerms: ["juice wrld"], country: "US" },
       { key: "Travis Scott", genre: "western-rap", label: "Travis Scott", queries: ["Travis Scott"], matchTerms: ["travis scott"], country: "US" },
       { key: "Kendrick Lamar", genre: "western-rap", label: "Kendrick Lamar", queries: ["Kendrick Lamar"], matchTerms: ["kendrick lamar"], country: "US" },
 
-      // 西洋抒情 / R&B / 夢幻流行
-      { key: "Effie", genre: "western-ballad", label: "Effie (No rEASON)", queries: ["Effie No rEASON", "Effie"], matchTerms: ["effie"], country: "US", extraCountries: ["TW"] },
+      { key: "Effie", genre: "western-ballad", label: "Effie (No rEASON)", queries: ["Effie No rEASON", "Effie"], matchTerms: ["effie"], country: "US" },
       { key: "rei brown", genre: "western-ballad", label: "rei brown (Forever)", queries: ["rei brown", "rei brown Forever"], matchTerms: ["rei brown"], country: "US" },
       { key: "SZA", genre: "western-ballad", label: "SZA", queries: ["SZA"], matchTerms: ["sza"], country: "US" },
       { key: "The Weeknd", genre: "western-ballad", label: "The Weeknd", queries: ["The Weeknd"], matchTerms: ["the weeknd"], country: "US" },
       { key: "Cigarettes After Sex", genre: "western-ballad", label: "Cigarettes After Sex", queries: ["Cigarettes After Sex"], matchTerms: ["cigarettes after sex"], country: "US" },
-      { key: "keshi", genre: "western-ballad", label: "keshi", queries: ["keshi", "keshi miss me"], matchTerms: ["keshi"], country: "US" },
+      { key: "keshi", genre: "western-ballad", label: "keshi", queries: ["keshi"], matchTerms: ["keshi"], country: "US" },
       { key: "Joji", genre: "western-ballad", label: "Joji", queries: ["Joji"], matchTerms: ["joji"], country: "US" },
       { key: "Harry Styles", genre: "western-ballad", label: "Harry Styles", queries: ["Harry Styles"], matchTerms: ["harry styles"], country: "US" },
       { key: "Daniel Caesar", genre: "western-ballad", label: "Daniel Caesar", queries: ["Daniel Caesar"], matchTerms: ["daniel caesar"], country: "US" },
       { key: "Lauv", genre: "western-ballad", label: "Lauv", queries: ["Lauv"], matchTerms: ["lauv"], country: "US" },
       { key: "Ed Sheeran", genre: "western-ballad", label: "Ed Sheeran", queries: ["Ed Sheeran"], matchTerms: ["ed sheeran"], country: "US" },
 
-      // 韓團 / K-Pop
       { key: "BTS", genre: "kpop", label: "BTS", queries: ["BTS"], matchTerms: ["bts", "防彈少年團"], country: "TW" },
       { key: "Stray Kids", genre: "kpop", label: "Stray Kids", queries: ["Stray Kids"], matchTerms: ["stray kids"], country: "TW" },
       { key: "NewJeans", genre: "kpop", label: "NewJeans", queries: ["NewJeans"], matchTerms: ["newjeans"], country: "TW" },
@@ -276,18 +259,17 @@
       { key: "aespa", genre: "kpop", label: "aespa", queries: ["aespa"], matchTerms: ["aespa"], country: "TW" },
       { key: "LE SSERAFIM", genre: "kpop", label: "LE SSERAFIM", queries: ["LE SSERAFIM"], matchTerms: ["le sserafim"], country: "TW" },
 
-      // 華語饒舌 / 嘻哈 R&B
+      { key: "Marz23", genre: "mandarin-rap", label: "Marz23", queries: ["Marz23"], matchTerms: ["marz23"], country: "TW" },
       { key: "Gummy B", genre: "mandarin-rap", label: "Gummy B", queries: ["Gummy B"], matchTerms: ["gummy b"], country: "TW" },
       { key: "ØZI", genre: "mandarin-rap", label: "ØZI", queries: ["ØZI", "OZI"], matchTerms: ["øzi", "ozi"], country: "TW" },
 
-      // 中文歌曲
       { key: "盧廣仲", genre: "mandarin", label: "盧廣仲 Crowd Lu", queries: ["盧廣仲"], matchTerms: ["盧廣仲", "crowd lu"], country: "TW" },
       { key: "TRASH", genre: "mandarin", label: "TRASH", queries: ["TRASH樂團", "TRASH 終究還是因為愛"], matchTerms: ["trash"], country: "TW" },
       { key: "鄭潤澤", genre: "mandarin", label: "鄭潤澤", queries: ["鄭潤澤"], matchTerms: ["鄭潤澤", "郑润泽"], country: "TW" },
       { key: "薛之謙", genre: "mandarin", label: "薛之謙 Joker Xue", queries: ["薛之謙"], matchTerms: ["薛之謙", "薛之谦", "joker xue"], country: "TW" },
       { key: "劉大壯", genre: "mandarin", label: "劉大壯", queries: ["劉大壯"], matchTerms: ["劉大壯", "刘大壮"], country: "TW" },
-      { key: "h3R3", genre: "mandarin", label: "h3R3 劉清雲", queries: ["h3R3", "h3R3 劉清雲"], matchTerms: ["h3r3", "劉清雲", "刘清云"], country: "TW" },
-      { key: "麋先生", genre: "mandarin", label: "糜先生 MIXER", queries: ["糜先生", "MIXER 糜先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
+      { key: "h3R3", genre: "mandarin", label: "h3R3 劉清雲", queries: ["h3R3"], matchTerms: ["h3r3", "劉清雲", "刘清云"], country: "TW" },
+      { key: "麋先生", genre: "mandarin", label: "糜先生 MIXER", queries: ["糜先生"], matchTerms: ["糜先生", "麋先生", "mixer"], country: "TW" },
       { key: "周杰倫", genre: "mandarin", label: "周杰倫 Jay Chou", queries: ["周杰倫"], matchTerms: ["周杰倫", "jay chou"], country: "TW" },
       { key: "告五人", genre: "mandarin", label: "告五人 Accusefive", queries: ["告五人"], matchTerms: ["告五人", "accusefive"], country: "TW" },
       { key: "鄧紫棋", genre: "mandarin", label: "鄧紫棋 G.E.M.", queries: ["鄧紫棋"], matchTerms: ["鄧紫棋", "g.e.m."], country: "TW" },
@@ -295,70 +277,155 @@
       { key: "理想混蛋", genre: "mandarin", label: "理想混蛋 Bestards", queries: ["理想混蛋"], matchTerms: ["理想混蛋", "bestards"], country: "TW" }
     ];
 
-    const artistPools = {};
-    const artistLoaded = {};
-    let selectedArtists = new Set(ARTISTS.map((a) => a.key));
-    let totalQuestions = 10;
-    let diffLabel = "普通模式";
-    let guessTimeLimit = 20;
-    let basePoints = 10;
+    // 內建保底曲庫（即使本機/網路阻擋外部 API 請求，也能直接遊玩並自動動態搜尋音源）
+    const BUILTIN_SONGS = [
+      { title: "STAY", artist: "The Kid LAROI & Justin Bieber", artistKey: "The Kid LAROI", album: "F*CK LOVE 3" },
+      { title: "WITHOUT YOU", artist: "The Kid LAROI", artistKey: "The Kid LAROI", album: "F*CK LOVE (SAVAGE)" },
+      { title: "Flower In A Hurricane", artist: "The Kid LAROI", artistKey: "The Kid LAROI", album: "BEFORE I FORGET" },
+      { title: "LOVE AGAIN", artist: "The Kid LAROI", artistKey: "The Kid LAROI", album: "THE FIRST TIME" },
+      { title: "TOO MUCH", artist: "The Kid LAROI, Jung Kook & Central Cee", artistKey: "The Kid LAROI", album: "THE FIRST TIME" },
 
+      { title: "Circles", artist: "Post Malone", artistKey: "Post Malone", album: "Hollywood's Bleeding" },
+      { title: "Sunflower", artist: "Post Malone & Swae Lee", artistKey: "Post Malone", album: "Spider-Man: Into the Spider-Verse" },
+      { title: "Congratulations", artist: "Post Malone", artistKey: "Post Malone", album: "Stoney" },
+      { title: "Better Now", artist: "Post Malone", artistKey: "Post Malone", album: "beerbongs & bentleys" },
+
+      { title: "Lucid Dreams", artist: "Juice WRLD", artistKey: "Juice WRLD", album: "Goodbye & Good Riddance" },
+      { title: "All Girls Are The Same", artist: "Juice WRLD", artistKey: "Juice WRLD", album: "Goodbye & Good Riddance" },
+      { title: "Robbery", artist: "Juice WRLD", artistKey: "Juice WRLD", album: "Death Race for Love" },
+
+      { title: "SICKO MODE", artist: "Travis Scott", artistKey: "Travis Scott", album: "ASTROWORLD" },
+      { title: "goosebumps", artist: "Travis Scott", artistKey: "Travis Scott", album: "Birds in the Trap Sing McKnight" },
+      { title: "FE!N", artist: "Travis Scott", artistKey: "Travis Scott", album: "UTOPIA" },
+
+      { title: "HUMBLE.", artist: "Kendrick Lamar", artistKey: "Kendrick Lamar", album: "DAMN." },
+      { title: "Not Like Us", artist: "Kendrick Lamar", artistKey: "Kendrick Lamar", album: "Not Like Us" },
+      { title: "luther", artist: "Kendrick Lamar & SZA", artistKey: "Kendrick Lamar", album: "GNX" },
+
+      { title: "No rEASON", artist: "Effie", artistKey: "Effie", album: "No rEASON - Single" },
+      { title: "Forever", artist: "rei brown", artistKey: "rei brown", album: "Xeno" },
+      { title: "Could I Love You Any More", artist: "Reneé Dominique feat. Jason Mraz", artistKey: "rei brown", album: "Single" },
+
+      { title: "Kill Bill", artist: "SZA", artistKey: "SZA", album: "SOS" },
+      { title: "Snooze", artist: "SZA", artistKey: "SZA", album: "SOS" },
+      { title: "Good Days", artist: "SZA", artistKey: "SZA", album: "SOS" },
+
+      { title: "Blinding Lights", artist: "The Weeknd", artistKey: "The Weeknd", album: "After Hours" },
+      { title: "Starboy", artist: "The Weeknd", artistKey: "The Weeknd", album: "Starboy" },
+      { title: "Die For You", artist: "The Weeknd", artistKey: "The Weeknd", album: "Starboy" },
+
+      { title: "Apocalypse", artist: "Cigarettes After Sex", artistKey: "Cigarettes After Sex", album: "Cigarettes After Sex" },
+      { title: "K.", artist: "Cigarettes After Sex", artistKey: "Cigarettes After Sex", album: "Cigarettes After Sex" },
+      { title: "Sunsetz", artist: "Cigarettes After Sex", artistKey: "Cigarettes After Sex", album: "Cigarettes After Sex" },
+
+      { title: "LIMBO", artist: "keshi", artistKey: "keshi", album: "GABRIEL" },
+      { title: "drunk", artist: "keshi", artistKey: "keshi", album: "always" },
+      { title: "MISS ME", artist: "keshi", artistKey: "keshi", album: "Requiem" },
+      { title: "Soft Spot", artist: "keshi", artistKey: "keshi", album: "Requiem" },
+
+      { title: "Glimpse of Us", artist: "Joji", artistKey: "Joji", album: "SMITHEREENS" },
+      { title: "SLOW DANCING IN THE DARK", artist: "Joji", artistKey: "Joji", album: "BALLADS 1" },
+      { title: "Sanctuary", artist: "Joji", artistKey: "Joji", album: "Nectar" },
+
+      { title: "As It Was", artist: "Harry Styles", artistKey: "Harry Styles", album: "Harry's House" },
+      { title: "Watermelon Sugar", artist: "Harry Styles", artistKey: "Harry Styles", album: "Fine Line" },
+      { title: "Sign of the Times", artist: "Harry Styles", artistKey: "Harry Styles", album: "Harry Styles" },
+
+      { title: "Best Part", artist: "Daniel Caesar & H.E.R.", artistKey: "Daniel Caesar", album: "Freudian" },
+      { title: "Get You", artist: "Daniel Caesar", artistKey: "Daniel Caesar", album: "Freudian" },
+
+      { title: "I Like Me Better", artist: "Lauv", artistKey: "Lauv", album: "I met you when I was 18." },
+      { title: "Paris in the Rain", artist: "Lauv", artistKey: "Lauv", album: "I met you when I was 18." },
+
+      { title: "Perfect", artist: "Ed Sheeran", artistKey: "Ed Sheeran", album: "÷ (Divide)" },
+      { title: "Shape of You", artist: "Ed Sheeran", artistKey: "Ed Sheeran", album: "÷ (Divide)" },
+
+      { title: "Dynamite", artist: "BTS", artistKey: "BTS", album: "BE" },
+      { title: "Butter", artist: "BTS", artistKey: "BTS", album: "Butter" },
+      { title: "Spring Day", artist: "BTS", artistKey: "BTS", album: "You Never Walk Alone" },
+
+      { title: "God's Menu", artist: "Stray Kids", artistKey: "Stray Kids", album: "GO LIVE" },
+      { title: "MANIAC", artist: "Stray Kids", artistKey: "Stray Kids", album: "ODDINARY" },
+      { title: "Chk Chk Boom", artist: "Stray Kids", artistKey: "Stray Kids", album: "ATE" },
+
+      { title: "Hype Boy", artist: "NewJeans", artistKey: "NewJeans", album: "New Jeans" },
+      { title: "Ditto", artist: "NewJeans", artistKey: "NewJeans", album: "OMG" },
+      { title: "Super Shy", artist: "NewJeans", artistKey: "NewJeans", album: "Get Up" },
+
+      { title: "Super", artist: "SEVENTEEN", artistKey: "SEVENTEEN", album: "FML" },
+      { title: "Very Nice", artist: "SEVENTEEN", artistKey: "SEVENTEEN", album: "Love & Letter" },
+
+      { title: "Supernova", artist: "aespa", artistKey: "aespa", album: "Armageddon" },
+      { title: "Next Level", artist: "aespa", artistKey: "aespa", album: "Next Level" },
+
+      { title: "ANTIFRAGILE", artist: "LE SSERAFIM", artistKey: "LE SSERAFIM", album: "ANTIFRAGILE" },
+      { title: "Perfect Night", artist: "LE SSERAFIM", artistKey: "LE SSERAFIM", album: "Perfect Night" },
+
+      { title: "我不是饒舌歌手", artist: "Marz23", artistKey: "Marz23", album: "23" },
+      { title: "最美的風景", artist: "Marz23", artistKey: "Marz23", album: "不遠處" },
+      { title: "情勒", artist: "Marz23 & ØZI", artistKey: "Marz23", album: "不遠處" },
+      { title: "陪你失敗", artist: "Marz23", artistKey: "Marz23", album: "23" },
+
+      { title: "敦化南路", artist: "Gummy B", artistKey: "Gummy B", album: "安泰" },
+      { title: "石橋", artist: "Gummy B", artistKey: "Gummy B", album: "安泰" },
+
+      { title: "B.O.", artist: "ØZI", artistKey: "ØZI", album: "ØZI: The Album" },
+      { title: "Diamond 鑽石", artist: "ØZI", artistKey: "ØZI", album: "ØZI: The Album" },
+
+      { title: "刻在我心底的名字", artist: "盧廣仲", artistKey: "盧廣仲", album: "刻在我心底的名字" },
+      { title: "魚仔", artist: "盧廣仲", artistKey: "盧廣仲", album: "魚仔" },
+      { title: "幾分之幾", artist: "盧廣仲", artistKey: "盧廣仲", album: "幾分之幾" },
+
+      { title: "終究還是因為愛", artist: "TRASH", artistKey: "TRASH", album: "Holy Trip!" },
+      { title: "重感情的廢物", artist: "TRASH", artistKey: "TRASH", album: "Never Die" },
+
+      { title: "於是", artist: "鄭潤澤", artistKey: "鄭潤澤", album: "於是" },
+      { title: "如果呢", artist: "鄭潤澤", artistKey: "鄭潤澤", album: "如果呢" },
+
+      { title: "演員", artist: "薛之謙", artistKey: "薛之謙", album: "紳士" },
+      { title: "剛剛好", artist: "薛之謙", artistKey: "薛之謙", album: "初學者" },
+      { title: "天外來物", artist: "薛之謙", artistKey: "薛之謙", album: "天外來物" },
+
+      { title: "忘不了的是你", artist: "劉大壯", artistKey: "劉大壯", album: "忘不了的是你" },
+      { title: "會不會", artist: "劉大壯", artistKey: "劉大壯", album: "會不會" },
+
+      { title: "忘不掉的你", artist: "h3R3", artistKey: "h3R3", album: "忘不掉的你" },
+      { title: "他只是經過", artist: "h3R3", artistKey: "h3R3", album: "他只是經過" },
+
+      { title: "去飛翔", artist: "麋先生 MIXER", artistKey: "麋先生", album: "都是浪漫害的" },
+      { title: "偶像", artist: "麋先生 MIXER", artistKey: "麋先生", album: "都是浪漫害的" },
+      { title: "散散步", artist: "麋先生 MIXER", artistKey: "麋先生", album: "嗜愛動物" },
+      { title: "嗜愛動物", artist: "麋先生 MIXER", artistKey: "麋先生", album: "嗜愛動物" },
+
+      { title: "晴天", artist: "周杰倫", artistKey: "周杰倫", album: "葉惠美" },
+      { title: "告白氣球", artist: "周杰倫", artistKey: "周杰倫", album: "周杰倫的床邊故事" },
+      { title: "稻香", artist: "周杰倫", artistKey: "周杰倫", album: "魔杰座" },
+
+      { title: "披星戴月的想你", artist: "告五人", artistKey: "告五人", album: "披星戴月的想你" },
+      { title: "好不容易", artist: "告五人", artistKey: "告五人", album: "帶你飛" },
+      { title: "在這座城市遺失了你", artist: "告五人", artistKey: "告五人", album: "運氣來得若有似無" },
+
+      { title: "光年之外", artist: "鄧紫棋", artistKey: "鄧紫棋", album: "光年之外" },
+      { title: "泡沫", artist: "鄧紫棋", artistKey: "鄧紫棋", album: "Xposed" },
+
+      { title: "如果可以", artist: "韋禮安", artistKey: "韋禮安", album: "如果可以" },
+      { title: "慢慢等", artist: "韋禮安", artistKey: "韋禮安", album: "韋禮安" },
+
+      { title: "不是因為天氣晴朗才愛你", artist: "理想混蛋", artistKey: "理想混蛋", album: "愚者" },
+      { title: "愚者", artist: "理想混蛋", artistKey: "理想混蛋", album: "愚者" }
+    ];
+
+    const artistPools = {}, artistLoaded = {};
+    let selectedArtists = new Set(ARTISTS.map((a) => a.key)), totalQuestions = 10, diffLabel = "普通模式", guessTimeLimit = 20, basePoints = 10;
     let peer = null, myPeerId = "", myName = "", role = "solo", hostConn = null, guestConns = {}, roomPlayers = {};
-    let currentQuestionIndex = 0, roundSongs = [], currentChoices = [], myRoundHistory = [], currentSong = null;
-    let clipStartTime = 0, questionStartTimestamp = 0, myAnswered = false, questionRevealed = false;
+    let currentQuestionIndex = 0, roundSongs = [], currentChoices = [], myRoundHistory = [], currentSong = null, clipStartTime = 0, questionStartTimestamp = 0, myAnswered = false, questionRevealed = false;
     const audio = new Audio();
     let audioStopTimer = null, countdownInterval = null;
 
-    const nicknameInput = document.getElementById("nickname-input");
-    const createRoomBtn = document.getElementById("create-room-btn");
-    const soloModeBtn = document.getElementById("solo-mode-btn");
-    const joinInviteRow = document.getElementById("join-invite-row");
-    const joinRoomBtn = document.getElementById("join-room-btn");
-    const shareBox = document.getElementById("share-box");
-    const capacityBadge = document.getElementById("capacity-badge");
-    const shareUrlInput = document.getElementById("share-url-input");
-    const copyLinkBtn = document.getElementById("copy-link-btn");
-    const roomSlotsEl = document.getElementById("room-slots");
-    const hostStartWrap = document.getElementById("host-start-wrap");
-    const hostStartBtn = document.getElementById("host-start-btn");
-    const settingsPanel = document.getElementById("settings-panel");
-    const genreGroupsEl = document.getElementById("genre-groups");
-    const selectAllBtn = document.getElementById("select-all-btn");
-    const gameArea = document.getElementById("game-area");
-    const summaryScreen = document.getElementById("summary-screen");
-    const playersScoreboard = document.getElementById("players-scoreboard");
-    const progressTextEl = document.getElementById("progress-text");
-    const diffBadgeEl = document.getElementById("diff-badge");
-    const timerLabelEl = document.getElementById("timer-label");
-    const timerSecondsEl = document.getElementById("timer-seconds");
-    const timerFillEl = document.getElementById("timer-fill");
-    const vinylDisc = document.getElementById("vinyl-disc");
-    const tonearm = document.getElementById("tonearm");
-    const mysteryIcon = document.getElementById("mystery-icon");
-    const vinylCover = document.getElementById("vinyl-cover");
-    const statusText = document.getElementById("status-text");
-    const playBtn = document.getElementById("play-btn");
-    const optionsContainer = document.getElementById("options-container");
-    const feedback = document.getElementById("feedback");
-    const revealCard = document.getElementById("reveal-card");
-    const revealCover = document.getElementById("reveal-cover");
-    const revealTitle = document.getElementById("reveal-title");
-    const revealAlbum = document.getElementById("reveal-album");
-    const nextBtn = document.getElementById("next-btn");
-    const rankListEl = document.getElementById("rank-list");
-    const wrongSection = document.getElementById("wrong-section");
-    const wrongListEl = document.getElementById("wrong-list");
-    const allRoundListEl = document.getElementById("all-round-list");
-    const restartBtn = document.getElementById("restart-btn");
+    const nicknameInput = document.getElementById("nickname-input"), createRoomBtn = document.getElementById("create-room-btn"), soloModeBtn = document.getElementById("solo-mode-btn"), joinInviteRow = document.getElementById("join-invite-row"), joinRoomBtn = document.getElementById("join-room-btn"), shareBox = document.getElementById("share-box"), capacityBadge = document.getElementById("capacity-badge"), shareUrlInput = document.getElementById("share-url-input"), copyLinkBtn = document.getElementById("copy-link-btn"), roomSlotsEl = document.getElementById("room-slots"), hostStartWrap = document.getElementById("host-start-wrap"), hostStartBtn = document.getElementById("host-start-btn"), settingsPanel = document.getElementById("settings-panel"), catalogProgressText = document.getElementById("catalog-progress-text"), genreGroupsEl = document.getElementById("genre-groups"), selectAllBtn = document.getElementById("select-all-btn"), gameArea = document.getElementById("game-area"), summaryScreen = document.getElementById("summary-screen"), playersScoreboard = document.getElementById("players-scoreboard"), progressTextEl = document.getElementById("progress-text"), diffBadgeEl = document.getElementById("diff-badge"), timerLabelEl = document.getElementById("timer-label"), timerSecondsEl = document.getElementById("timer-seconds"), timerFillEl = document.getElementById("timer-fill"), vinylDisc = document.getElementById("vinyl-disc"), tonearm = document.getElementById("tonearm"), mysteryIcon = document.getElementById("mystery-icon"), vinylCover = document.getElementById("vinyl-cover"), statusText = document.getElementById("status-text"), playBtn = document.getElementById("play-btn"), optionsContainer = document.getElementById("options-container"), feedback = document.getElementById("feedback"), revealCard = document.getElementById("reveal-card"), revealCover = document.getElementById("reveal-cover"), revealTitle = document.getElementById("reveal-title"), revealAlbum = document.getElementById("reveal-album"), nextBtn = document.getElementById("next-btn"), rankListEl = document.getElementById("rank-list"), wrongSection = document.getElementById("wrong-section"), wrongListEl = document.getElementById("wrong-list"), allRoundListEl = document.getElementById("all-round-list"), restartBtn = document.getElementById("restart-btn");
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const invitedRoomId = urlParams.get("room");
-    if (invitedRoomId) {
-      joinInviteRow.style.display = "flex";
-      createRoomBtn.style.display = "none";
-      soloModeBtn.style.display = "none";
-      settingsPanel.classList.add("locked");
-    }
+    const invitedRoomId = new URLSearchParams(window.location.search).get("room");
+    if (invitedRoomId) { joinInviteRow.style.display = "flex"; createRoomBtn.style.display = "none"; soloModeBtn.style.display = "none"; settingsPanel.classList.add("locked"); }
 
     nicknameInput.addEventListener("input", () => {
       const updatedName = nicknameInput.value.trim();
@@ -372,647 +439,334 @@
       }
     });
 
-    let jsonpCounter = 0;
-    function fetchItunesJsonp(term, country = "US", limit = 150, timeoutMs = 6000) {
-      return new Promise((resolve) => {
-        jsonpCounter += 1;
-        const cbName = "itunesJsonpCb_" + Date.now() + "_" + jsonpCounter;
-        const script = document.createElement("script");
-        let finished = false;
-        const timer = setTimeout(() => {
-          if (finished) return;
-          finished = true;
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          resolve({ results: [] });
-        }, timeoutMs);
-        window[cbName] = (data) => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          resolve(data || { results: [] });
-        };
-        script.onerror = () => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          resolve({ results: [] });
-        };
-        script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=${country}&limit=${limit}&callback=${cbName}`;
-        document.body.appendChild(script);
+    // 載入內建曲庫（保證永遠不為 0）+ 背景嘗試向外部擴充更多歌
+    function seedBuiltinCatalog() {
+      ARTISTS.forEach((a) => {
+        artistPools[a.key] = [];
+        artistLoaded[a.key] = true;
       });
+      BUILTIN_SONGS.forEach((s) => {
+        if (!artistPools[s.artistKey]) artistPools[s.artistKey] = [];
+        artistPools[s.artistKey].push({
+          title: s.title,
+          artist: s.artist,
+          artistKey: s.artistKey,
+          album: s.album,
+          previewUrl: "",
+          cover: ""
+        });
+      });
+      updateCatalogHeader();
+      renderArtistChips();
     }
 
-    async function fetchArtistCatalog(artistObj) {
-      if (artistLoaded[artistObj.key]) return artistPools[artistObj.key];
-      const seenTitles = new Set();
-      const tracks = [];
-      const countries = [artistObj.country, ...(artistObj.extraCountries || [])];
-      const tasks = [];
-      countries.forEach((c) => {
-        artistObj.queries.forEach((q) => tasks.push(fetchItunesJsonp(q, c, 150, 6000)));
-      });
-      const responses = await Promise.all(tasks);
+    function updateCatalogHeader() {
+      const total = Object.values(artistPools).reduce((s, a) => s + a.length, 0);
+      catalogProgressText.textContent = `✅ 曲庫已就緒（共 ${total} 首，可自由勾選）：`;
+    }
 
-      for (const data of responses) {
-        if (!data || !data.results) continue;
-        for (const item of data.results) {
-          if (!item.previewUrl || !item.trackName) continue;
-          const artistLower = (item.artistName || "").toLowerCase();
-          if (!artistObj.matchTerms.some((term) => artistLower.includes(term))) continue;
-          const cleanTitle = item.trackName.trim();
-          const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
-          if (!normalized || seenTitles.has(normalized)) continue;
-          if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
-          seenTitles.add(normalized);
-          tracks.push({
-            title: cleanTitle,
-            artist: item.artistName,
-            artistKey: artistObj.key,
-            album: item.collectionName || "Single",
-            previewUrl: item.previewUrl,
-            cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
-          });
-        }
+    // 透過多重代理與直連取得單首試聽音源
+    async function resolveAudioForSong(song) {
+      if (song.previewUrl) return song;
+      const query = `${song.title} ${song.artistKey}`;
+      const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=5`;
+      const endpoints = [
+        itunesUrl,
+        `https://corsproxy.io/?${encodeURIComponent(itunesUrl)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(itunesUrl)}`
+      ];
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.results && data.results.length > 0) {
+            const hit = data.results.find((r) => r.previewUrl) || data.results[0];
+            if (hit && hit.previewUrl) {
+              song.previewUrl = hit.previewUrl;
+              song.cover = hit.artworkUrl100 ? hit.artworkUrl100.replace("100x100", "400x400") : "";
+              return song;
+            }
+          }
+        } catch (e) {}
       }
-      artistPools[artistObj.key] = tracks;
-      artistLoaded[artistObj.key] = true;
-      renderArtistChips();
-      return tracks;
+      return song;
     }
 
-    async function initAllCatalogs() {
-      renderArtistChips();
-      await Promise.all(ARTISTS.map((a) => fetchArtistCatalog(a)));
+    async function tryExpandMoreSongs() {
+      for (const a of ARTISTS) {
+        try {
+          const url = `https://itunes.apple.com/search?term=${encodeURIComponent(a.queries[0])}&entity=song&country=${a.country}&limit=25`;
+          const res = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!data || !data.results) continue;
+          const existing = new Set((artistPools[a.key] || []).map((t) => t.title.toLowerCase()));
+          for (const item of data.results) {
+            if (!item.previewUrl || !item.trackName) continue;
+            const artistLower = (item.artistName || "").toLowerCase();
+            if (!a.matchTerms.some((term) => artistLower.includes(term))) continue;
+            const cleanTitle = item.trackName.trim();
+            if (existing.has(cleanTitle.toLowerCase()) || /instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
+            existing.add(cleanTitle.toLowerCase());
+            artistPools[a.key].push({
+              title: cleanTitle,
+              artist: item.artistName,
+              artistKey: a.key,
+              album: item.collectionName || "Single",
+              previewUrl: item.previewUrl,
+              cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
+            });
+          }
+          updateCatalogHeader();
+          renderArtistChips();
+        } catch (e) {}
+      }
     }
 
     function renderArtistChips() {
       genreGroupsEl.innerHTML = "";
       GENRE_CONFIG.forEach((genre) => {
-        const box = document.createElement("div");
-        box.className = "genre-box";
-        const header = document.createElement("div");
-        header.className = "genre-box-header";
-        const genreArtists = ARTISTS.filter((a) => a.genre === genre.id);
-        const allInGenreSelected = genreArtists.every((a) => selectedArtists.has(a.key));
-
+        const box = document.createElement("div"); box.className = "genre-box";
+        const header = document.createElement("div"); header.className = "genre-box-header";
+        const genreArtists = ARTISTS.filter((a) => a.genre === genre.id), allInGenreSelected = genreArtists.every((a) => selectedArtists.has(a.key));
         header.innerHTML = `<span class="genre-title">${genre.title}</span><button class="genre-toggle-btn">${allInGenreSelected ? "取消全區" : "僅選此區"}</button>`;
         header.querySelector(".genre-toggle-btn").addEventListener("click", () => {
           if (role === "guest") return;
-          if (allInGenreSelected) {
-            genreArtists.forEach((a) => selectedArtists.delete(a.key));
-            if (selectedArtists.size === 0) selectedArtists.add(ARTISTS[0].key);
-          } else {
-            selectedArtists = new Set(genreArtists.map((a) => a.key));
-          }
-          renderArtistChips();
-          if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
+          if (allInGenreSelected) { genreArtists.forEach((a) => selectedArtists.delete(a.key)); if (selectedArtists.size === 0) selectedArtists.add(ARTISTS[0].key); }
+          else { selectedArtists = new Set(genreArtists.map((a) => a.key)); }
+          renderArtistChips(); if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
         });
-
-        const chipList = document.createElement("div");
-        chipList.className = "artist-chip-list";
+        const chipList = document.createElement("div"); chipList.className = "artist-chip-list";
         genreArtists.forEach((artist) => {
-          const chip = document.createElement("button");
-          const isSelected = selectedArtists.has(artist.key);
-          const isDone = !!artistLoaded[artist.key];
-          const count = (artistPools[artist.key] || []).length;
+          const chip = document.createElement("button"), isSelected = selectedArtists.has(artist.key), count = (artistPools[artist.key] || []).length;
           chip.className = `artist-chip ${isSelected ? "selected" : ""}`;
-          chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${isDone ? count : "..."})</span>`;
+          chip.innerHTML = `<span>${isSelected ? "✓" : "+"} ${artist.label}</span><span style="font-size:0.74rem;opacity:0.8">(${count})</span>`;
           chip.addEventListener("click", () => {
             if (role === "guest") return;
-            if (selectedArtists.has(artist.key)) {
-              if (selectedArtists.size === 1) return;
-              selectedArtists.delete(artist.key);
-            } else {
-              selectedArtists.add(artist.key);
-            }
-            renderArtistChips();
-            if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
+            if (selectedArtists.has(artist.key)) { if (selectedArtists.size === 1) return; selectedArtists.delete(artist.key); }
+            else { selectedArtists.add(artist.key); }
+            renderArtistChips(); if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
           });
           chipList.appendChild(chip);
         });
-        box.appendChild(header);
-        box.appendChild(chipList);
-        genreGroupsEl.appendChild(box);
+        box.appendChild(header); box.appendChild(chipList); genreGroupsEl.appendChild(box);
       });
     }
 
-    selectAllBtn.addEventListener("click", () => {
-      if (role === "guest") return;
-      selectedArtists = new Set(ARTISTS.map((a) => a.key));
-      renderArtistChips();
-      if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
-    });
+    selectAllBtn.addEventListener("click", () => { if (role === "guest") return; selectedArtists = new Set(ARTISTS.map((a) => a.key)); renderArtistChips(); if (role === "solo" && gameArea.style.display !== "none") startSoloRound(); });
+    document.querySelectorAll(".qcount-btn").forEach((btn) => btn.addEventListener("click", () => { if (role === "guest") return; document.querySelectorAll(".qcount-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active"); totalQuestions = parseInt(btn.dataset.q, 10); if (role === "solo" && gameArea.style.display !== "none") startSoloRound(); }));
+    document.querySelectorAll(".diff-btn").forEach((btn) => btn.addEventListener("click", () => { if (role === "guest") return; document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active"); diffLabel = btn.dataset.label; guessTimeLimit = parseInt(btn.dataset.sec, 10); basePoints = parseInt(btn.dataset.pts, 10); if (role === "solo" && gameArea.style.display !== "none") startSoloRound(); }));
 
-    document.querySelectorAll(".qcount-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (role === "guest") return;
-        document.querySelectorAll(".qcount-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        totalQuestions = parseInt(btn.dataset.q, 10);
-        if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
-      });
-    });
-
-    document.querySelectorAll(".diff-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (role === "guest") return;
-        document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        diffLabel = btn.dataset.label;
-        guessTimeLimit = parseInt(btn.dataset.sec, 10);
-        basePoints = parseInt(btn.dataset.pts, 10);
-        if (role === "solo" && gameArea.style.display !== "none") startSoloRound();
-      });
-    });
-
-    function getActivePool() {
-      let combined = [];
-      selectedArtists.forEach((key) => { if (artistPools[key]) combined = combined.concat(artistPools[key]); });
-      return combined;
-    }
-
+    function getActivePool() { let combined = []; selectedArtists.forEach((key) => { if (artistPools[key]) combined = combined.concat(artistPools[key]); }); return combined; }
     function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
-
-    function getMyNickname() {
-      const val = nicknameInput.value.trim();
-      if (val) return val;
-      const fallback = `玩家_${Math.floor(100 + Math.random() * 900)}`;
-      nicknameInput.value = fallback;
-      return fallback;
-    }
+    function getMyNickname() { const val = nicknameInput.value.trim(); if (val) return val; const fallback = `玩家_${Math.floor(100 + Math.random() * 900)}`; nicknameInput.value = fallback; return fallback; }
 
     soloModeBtn.addEventListener("click", () => {
       const pool = getActivePool();
-      if (pool.length < 4) { alert("曲庫還在載入中（請等歌手旁邊的 (...) 變成數字後再按）！"); return; }
-      role = "solo";
-      myName = getMyNickname();
-      myPeerId = "solo_me";
+      if (pool.length < 4) { alert("請至少勾選包含 4 首以上歌曲的歌手！"); return; }
+      role = "solo"; myName = getMyNickname(); myPeerId = "solo_me";
       roomPlayers = { solo_me: { id: "solo_me", slotNum: 1, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false } };
       startSoloRound();
     });
 
     function startSoloRound() {
-      const pool = getActivePool();
-      if (pool.length < 4) return;
-      roomPlayers[myPeerId].score = 0;
-      roomPlayers[myPeerId].streak = 0;
-      myRoundHistory = [];
-      currentQuestionIndex = 0;
-      roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length));
-      prepareHostQuestion();
+      const pool = getActivePool(); if (pool.length < 4) return;
+      roomPlayers[myPeerId].score = 0; roomPlayers[myPeerId].streak = 0; myRoundHistory = []; currentQuestionIndex = 0;
+      roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length)); prepareHostQuestion();
     }
 
     createRoomBtn.addEventListener("click", () => {
-      myName = getMyNickname();
-      createRoomBtn.disabled = true;
-      createRoomBtn.textContent = "⏳ 正在建立 4 人房間...";
-      const randomRoomCode = "vinyl-" + Math.random().toString(36).substring(2, 8);
-      peer = new Peer(randomRoomCode);
-
+      myName = getMyNickname(); createRoomBtn.disabled = true; createRoomBtn.textContent = "⏳ 正在建立 4 人房間...";
+      peer = new Peer("vinyl-" + Math.random().toString(36).substring(2, 8));
       peer.on("open", (id) => {
-        role = "host";
-        myPeerId = id;
-        const latestName = nicknameInput.value.trim() || myName;
-        myName = latestName;
+        role = "host"; myPeerId = id; const latestName = nicknameInput.value.trim() || myName; myName = latestName;
         roomPlayers[id] = { id, slotNum: 1, name: latestName, score: 0, streak: 0, isHost: true, answeredThisQ: false };
-        const baseUrl = window.location.origin + window.location.pathname;
-        shareUrlInput.value = `${baseUrl}?room=${id}`;
-        shareBox.style.display = "block";
-        roomSlotsEl.style.display = "grid";
-        hostStartWrap.style.display = "block";
-        createRoomBtn.style.display = "none";
-        soloModeBtn.style.display = "none";
-        renderRoomSlots();
+        shareUrlInput.value = `${window.location.origin + window.location.pathname}?room=${id}`;
+        shareBox.style.display = "block"; roomSlotsEl.style.display = "grid"; hostStartWrap.style.display = "block"; createRoomBtn.style.display = "none"; soloModeBtn.style.display = "none"; renderRoomSlots();
       });
-
       peer.on("connection", (conn) => {
         conn.on("data", (data) => handleHostReceiveData(conn, data));
-        conn.on("close", () => {
-          delete guestConns[conn.peer];
-          delete roomPlayers[conn.peer];
-          reassignSlotNumbers();
-          broadcastRoomState();
-        });
+        conn.on("close", () => { delete guestConns[conn.peer]; delete roomPlayers[conn.peer]; reassignSlotNumbers(); broadcastRoomState(); });
       });
-
-      peer.on("error", (err) => {
-        alert("建立房間失敗，請重新整理網頁再試：" + err.type);
-        createRoomBtn.disabled = false;
-      });
+      peer.on("error", (err) => { alert("建立房間失敗，請重新整理網頁再試：" + err.type); createRoomBtn.disabled = false; });
     });
 
-    copyLinkBtn.addEventListener("click", () => {
-      shareUrlInput.select();
-      navigator.clipboard.writeText(shareUrlInput.value);
-      copyLinkBtn.textContent = "✅ 已複製！";
-      setTimeout(() => { copyLinkBtn.textContent = "📋 複製連結"; }, 2000);
-    });
+    copyLinkBtn.addEventListener("click", () => { shareUrlInput.select(); navigator.clipboard.writeText(shareUrlInput.value); copyLinkBtn.textContent = "✅ 已複製！"; setTimeout(() => { copyLinkBtn.textContent = "📋 複製連結"; }, 2000); });
 
     joinRoomBtn.addEventListener("click", () => {
-      myName = getMyNickname();
-      joinRoomBtn.disabled = true;
-      joinRoomBtn.textContent = "⏳ 正在連線進房...";
-      peer = new Peer();
+      myName = getMyNickname(); joinRoomBtn.disabled = true; joinRoomBtn.textContent = "⏳ 正在連線進房..."; peer = new Peer();
       peer.on("open", (id) => {
-        role = "guest";
-        myPeerId = id;
-        hostConn = peer.connect(invitedRoomId);
-        hostConn.on("open", () => {
-          const latestName = nicknameInput.value.trim() || myName;
-          hostConn.send({ type: "JOIN", name: latestName });
-        });
+        role = "guest"; myPeerId = id; hostConn = peer.connect(invitedRoomId);
+        hostConn.on("open", () => hostConn.send({ type: "JOIN", name: nicknameInput.value.trim() || myName }));
         hostConn.on("data", (data) => handleGuestReceiveData(data));
-        hostConn.on("close", () => {
-          alert("與房主的連線已中斷！");
-          window.location.href = window.location.origin + window.location.pathname;
-        });
+        hostConn.on("close", () => { alert("與房主的連線已中斷！"); window.location.href = window.location.origin + window.location.pathname; });
       });
-      peer.on("error", () => {
-        alert("找不到此房間，可能房主已關閉網頁！");
-        joinRoomBtn.disabled = false;
-        joinRoomBtn.textContent = "🚀 重新嘗試加入";
-      });
+      peer.on("error", () => { alert("找不到此房間，可能房主已關閉網頁！"); joinRoomBtn.disabled = false; joinRoomBtn.textContent = "🚀 重新嘗試加入"; });
     });
 
-    function reassignSlotNumbers() {
-      Object.values(roomPlayers).forEach((p, idx) => { p.slotNum = idx + 1; });
-    }
-
+    function reassignSlotNumbers() { Object.values(roomPlayers).forEach((p, idx) => { p.slotNum = idx + 1; }); }
     function renderRoomSlots() {
-      const currentList = Object.values(roomPlayers);
-      capacityBadge.textContent = `房間人數：${currentList.length} / ${MAX_PLAYERS} 人`;
-      roomSlotsEl.style.display = "grid";
-      roomSlotsEl.innerHTML = "";
+      const currentList = Object.values(roomPlayers); capacityBadge.textContent = `房間人數：${currentList.length} / ${MAX_PLAYERS} 人`; roomSlotsEl.style.display = "grid"; roomSlotsEl.innerHTML = "";
       for (let i = 0; i < MAX_PLAYERS; i++) {
-        const p = currentList[i];
-        const box = document.createElement("div");
-        if (p) {
-          box.className = "slot-box occupied";
-          box.innerHTML = `<div class="slot-tag">${i + 1}P ${p.isHost ? "👑 房主" : "玩家"}</div><div class="slot-name">${p.name}</div>`;
-        } else {
-          box.className = "slot-box";
-          box.innerHTML = `<div class="slot-tag">${i + 1}P 空位</div><div class="slot-name">等待加入...</div>`;
-        }
+        const p = currentList[i], box = document.createElement("div");
+        if (p) { box.className = "slot-box occupied"; box.innerHTML = `<div class="slot-tag">${i + 1}P ${p.isHost ? "👑 房主" : "玩家"}</div><div class="slot-name">${p.name}</div>`; }
+        else { box.className = "slot-box"; box.innerHTML = `<div class="slot-tag">${i + 1}P 空位</div><div class="slot-name">等待加入...</div>`; }
         roomSlotsEl.appendChild(box);
       }
     }
-
-    function broadcast(payload) {
-      Object.values(guestConns).forEach((conn) => { if (conn.open) conn.send(payload); });
-    }
-
-    function broadcastRoomState() {
-      renderRoomSlots();
-      renderScoreboard();
-      broadcast({ type: "ROOM_STATE", roomPlayers });
-    }
-
+    function broadcast(payload) { Object.values(guestConns).forEach((conn) => { if (conn.open) conn.send(payload); }); }
+    function broadcastRoomState() { renderRoomSlots(); renderScoreboard(); broadcast({ type: "ROOM_STATE", roomPlayers }); }
     function handleHostReceiveData(conn, data) {
       if (data.type === "JOIN") {
         const currentCount = Object.keys(roomPlayers).length;
-        if (currentCount >= MAX_PLAYERS) {
-          conn.send({ type: "ROOM_FULL" });
-          setTimeout(() => conn.close(), 300);
-          return;
-        }
-        guestConns[conn.peer] = conn;
-        roomPlayers[conn.peer] = { id: conn.peer, slotNum: currentCount + 1, name: data.name, score: 0, streak: 0, isHost: false, answeredThisQ: false };
-        broadcastRoomState();
-      } else if (data.type === "UPDATE_NAME") {
-        if (roomPlayers[conn.peer] && data.name) {
-          roomPlayers[conn.peer].name = data.name;
-          broadcastRoomState();
-        }
-      } else if (data.type === "SUBMIT_ANSWER") {
-        processPlayerAnswer(conn.peer, data.chosenTitle, data.elapsedSec);
-      }
+        if (currentCount >= MAX_PLAYERS) { conn.send({ type: "ROOM_FULL" }); setTimeout(() => conn.close(), 300); return; }
+        guestConns[conn.peer] = conn; roomPlayers[conn.peer] = { id: conn.peer, slotNum: currentCount + 1, name: data.name, score: 0, streak: 0, isHost: false, answeredThisQ: false }; broadcastRoomState();
+      } else if (data.type === "UPDATE_NAME") { if (roomPlayers[conn.peer] && data.name) { roomPlayers[conn.peer].name = data.name; broadcastRoomState(); } }
+      else if (data.type === "SUBMIT_ANSWER") { processPlayerAnswer(conn.peer, data.chosenTitle, data.elapsedSec); }
     }
-
     function handleGuestReceiveData(data) {
-      if (data.type === "ROOM_FULL") {
-        alert("這個房間已經滿 4 個人囉！請房主開新房間再邀請。");
-        joinRoomBtn.disabled = false;
-        joinRoomBtn.textContent = "❌ 房間已滿（上限 4 人）";
-        return;
-      }
-      if (data.type === "ROOM_STATE") {
-        roomPlayers = data.roomPlayers;
-        joinRoomBtn.textContent = `✅ 已進房（目前 ${Object.keys(roomPlayers).length}/4 人），等待房主開始...`;
-        renderRoomSlots();
-        renderScoreboard();
-      } else if (data.type === "NEW_QUESTION") {
-        roomPlayers = data.roomPlayers;
-        currentQuestionIndex = data.qIndex;
-        totalQuestions = data.totalQ;
-        diffLabel = data.diffLabel;
-        guessTimeLimit = data.guessTimeLimit;
-        basePoints = data.basePoints;
-        currentSong = data.song;
-        currentChoices = data.choices;
-        clipStartTime = data.clipStartTime;
-        renderQuestionUI();
-      } else if (data.type === "PLAYER_LOCKED") {
-        roomPlayers = data.roomPlayers;
-        renderScoreboard();
-      } else if (data.type === "REVEAL_ALL") {
-        roomPlayers = data.roomPlayers;
-        revealQuestionOutcome();
-      } else if (data.type === "GAME_OVER") {
-        roomPlayers = data.roomPlayers;
-        showSummary();
-      }
+      if (data.type === "ROOM_FULL") { alert("這個房間已經滿 4 個人囉！請房主開新房間再邀請。"); joinRoomBtn.disabled = false; joinRoomBtn.textContent = "❌ 房間已滿（上限 4 人）"; return; }
+      if (data.type === "ROOM_STATE") { roomPlayers = data.roomPlayers; joinRoomBtn.textContent = `✅ 已進房（目前 ${Object.keys(roomPlayers).length}/4 人），等待房主開始...`; renderRoomSlots(); renderScoreboard(); }
+      else if (data.type === "NEW_QUESTION") { roomPlayers = data.roomPlayers; currentQuestionIndex = data.qIndex; totalQuestions = data.totalQ; diffLabel = data.diffLabel; guessTimeLimit = data.guessTimeLimit; basePoints = data.basePoints; currentSong = data.song; currentChoices = data.choices; clipStartTime = data.clipStartTime; renderQuestionUI(); }
+      else if (data.type === "PLAYER_LOCKED") { roomPlayers = data.roomPlayers; renderScoreboard(); }
+      else if (data.type === "REVEAL_ALL") { roomPlayers = data.roomPlayers; revealQuestionOutcome(); }
+      else if (data.type === "GAME_OVER") { roomPlayers = data.roomPlayers; showSummary(); }
     }
-
     hostStartBtn.addEventListener("click", () => {
-      const pool = getActivePool();
-      if (pool.length < 4) { alert("勾選的歌曲目前不足 4 首（請確認歌手旁邊已顯示歌曲數量）！"); return; }
+      const pool = getActivePool(); if (pool.length < 4) { alert("勾選的歌曲目前不足 4 首！"); return; }
       if (nicknameInput.value.trim() && roomPlayers[myPeerId]) roomPlayers[myPeerId].name = nicknameInput.value.trim();
-      Object.values(roomPlayers).forEach((p) => { p.score = 0; p.streak = 0; });
-      myRoundHistory = [];
-      currentQuestionIndex = 0;
-      roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length));
-      prepareHostQuestion();
+      Object.values(roomPlayers).forEach((p) => { p.score = 0; p.streak = 0; }); myRoundHistory = []; currentQuestionIndex = 0;
+      roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length)); prepareHostQuestion();
     });
 
-    function prepareHostQuestion() {
+    async function prepareHostQuestion() {
       Object.values(roomPlayers).forEach((p) => { p.answeredThisQ = false; p.chosenTitle = null; p.lastCorrect = null; p.timedOut = false; });
-      currentSong = roundSongs[currentQuestionIndex];
+      currentSong = await resolveAudioForSong(roundSongs[currentQuestionIndex]);
       const pool = getActivePool();
       const distractors = shuffle(pool.filter((s) => s.title !== currentSong.title)).slice(0, 3);
       currentChoices = shuffle([currentSong, ...distractors]).map((s) => s.title);
-      const maxOffset = Math.max(0, 29 - guessTimeLimit);
-      clipStartTime = Math.floor(Math.random() * maxOffset);
-      if (role === "host") {
-        broadcast({ type: "NEW_QUESTION", roomPlayers, qIndex: currentQuestionIndex, totalQ: roundSongs.length, diffLabel, guessTimeLimit, basePoints, song: currentSong, choices: currentChoices, clipStartTime });
-      }
+      clipStartTime = Math.floor(Math.random() * Math.max(0, 29 - guessTimeLimit));
+      if (role === "host") broadcast({ type: "NEW_QUESTION", roomPlayers, qIndex: currentQuestionIndex, totalQ: roundSongs.length, diffLabel, guessTimeLimit, basePoints, song: currentSong, choices: currentChoices, clipStartTime });
       renderQuestionUI();
     }
 
     function renderQuestionUI() {
-      myAnswered = false;
-      questionRevealed = false;
-      stopAllTimers();
-      summaryScreen.style.display = "none";
-      gameArea.style.display = "block";
-      hostStartWrap.style.display = "none";
-      feedback.textContent = "";
-      revealCard.style.display = "none";
-      nextBtn.style.display = "none";
-      optionsContainer.innerHTML = "";
-      vinylCover.style.display = "none";
-      vinylCover.src = "";
-      mysteryIcon.style.display = "block";
-
-      const totalQ = role === "solo" || role === "host" ? roundSongs.length : totalQuestions;
-      const pCount = Object.keys(roomPlayers).length;
-      progressTextEl.textContent = `第 ${currentQuestionIndex + 1} / ${totalQ} 題`;
-      diffBadgeEl.textContent = `${diffLabel} ${guessTimeLimit}秒`;
+      myAnswered = false; questionRevealed = false; stopAllTimers(); summaryScreen.style.display = "none"; gameArea.style.display = "block"; hostStartWrap.style.display = "none";
+      feedback.textContent = ""; revealCard.style.display = "none"; nextBtn.style.display = "none"; optionsContainer.innerHTML = ""; vinylCover.style.display = "none"; vinylCover.src = ""; mysteryIcon.style.display = "block";
+      const totalQ = role === "solo" || role === "host" ? roundSongs.length : totalQuestions, pCount = Object.keys(roomPlayers).length;
+      progressTextEl.textContent = `第 ${currentQuestionIndex + 1} / ${totalQ} 題`; diffBadgeEl.textContent = `${diffLabel} ${guessTimeLimit}秒`;
       statusText.textContent = pCount > 1 ? `全員 ${pCount} 人都作答完成（或倒數結束）才公布答案！` : `聽黑膠猜歌名！`;
-
       renderScoreboard();
       currentChoices.forEach((title) => {
-        const btn = document.createElement("button");
-        btn.className = "option-btn";
-        btn.textContent = title;
-        btn.dataset.title = title;
-        btn.addEventListener("click", () => handleMyGuess(btn, title));
-        optionsContainer.appendChild(btn);
+        const btn = document.createElement("button"); btn.className = "option-btn"; btn.textContent = title; btn.dataset.title = title;
+        btn.addEventListener("click", () => handleMyGuess(btn, title)); optionsContainer.appendChild(btn);
       });
-
-      questionStartTimestamp = Date.now();
-      startCountdownTimer();
-      playSnippet();
+      questionStartTimestamp = Date.now(); startCountdownTimer(); playSnippet();
     }
-
     function startCountdownTimer() {
-      timerLabelEl.textContent = "⏳ 剩餘猜題時間";
-      timerSecondsEl.classList.remove("urgent");
-      timerFillEl.classList.remove("urgent");
-      timerFillEl.style.width = "100%";
+      timerLabelEl.textContent = "⏳ 剩餘猜題時間"; timerSecondsEl.classList.remove("urgent"); timerFillEl.classList.remove("urgent"); timerFillEl.style.width = "100%";
       countdownInterval = setInterval(() => {
         if (questionRevealed) { clearInterval(countdownInterval); return; }
-        const elapsed = (Date.now() - questionStartTimestamp) / 1000;
-        const remaining = Math.max(0, guessTimeLimit - elapsed);
-        timerSecondsEl.textContent = `${remaining.toFixed(1)} 秒`;
-        timerFillEl.style.width = `${(remaining / guessTimeLimit) * 100}%`;
+        const remaining = Math.max(0, guessTimeLimit - (Date.now() - questionStartTimestamp) / 1000);
+        timerSecondsEl.textContent = `${remaining.toFixed(1)} 秒`; timerFillEl.style.width = `${(remaining / guessTimeLimit) * 100}%`;
         if (remaining <= 3) { timerSecondsEl.classList.add("urgent"); timerFillEl.classList.add("urgent"); }
         if (remaining <= 0) { clearInterval(countdownInterval); handleTimeUp(); }
       }, 100);
     }
-
     function handleTimeUp() {
       if (questionRevealed) return;
-      if (!myAnswered) {
-        myAnswered = true;
-        document.querySelectorAll(".option-btn").forEach((b) => (b.disabled = true));
-        myRoundHistory.push({ song: currentSong, isCorrect: false, userChoice: "⏰ 超過時間未作答" });
-      }
+      if (!myAnswered) { myAnswered = true; document.querySelectorAll(".option-btn").forEach((b) => (b.disabled = true)); myRoundHistory.push({ song: currentSong, isCorrect: false, userChoice: "⏰ 超過時間未作答" }); }
       if (role === "host" || role === "solo") {
-        Object.values(roomPlayers).forEach((p) => {
-          if (!p.answeredThisQ) { p.answeredThisQ = true; p.chosenTitle = null; p.lastCorrect = false; p.timedOut = true; p.streak = 0; }
-        });
+        Object.values(roomPlayers).forEach((p) => { if (!p.answeredThisQ) { p.answeredThisQ = true; p.chosenTitle = null; p.lastCorrect = false; p.timedOut = true; p.streak = 0; } });
         if (role === "host") broadcast({ type: "REVEAL_ALL", roomPlayers });
         revealQuestionOutcome();
       }
     }
-
     function renderScoreboard() {
       playersScoreboard.innerHTML = "";
       Object.values(roomPlayers).forEach((p) => {
-        const card = document.createElement("div");
-        card.className = `player-card ${p.id === myPeerId ? "is-me" : ""}`;
+        const card = document.createElement("div"); card.className = `player-card ${p.id === myPeerId ? "is-me" : ""}`;
         let stateTag = "🤔 思考中...";
-        if (!questionRevealed) { if (p.answeredThisQ) stateTag = "🔒 已鎖定答案"; }
-        else { stateTag = p.timedOut ? "⏰ 超時未答" : (p.lastCorrect ? "✅ 答對了" : "❌ 答錯了"); }
+        if (!questionRevealed) { if (p.answeredThisQ) stateTag = "🔒 已鎖定答案"; } else { stateTag = p.timedOut ? "⏰ 超時未答" : (p.lastCorrect ? "✅ 答對了" : "❌ 答錯了"); }
         card.innerHTML = `<div class="p-status">${stateTag}</div><div class="p-name">${p.slotNum}P ${p.name} ${p.id === myPeerId ? "(我)" : ""}</div><div class="p-score">${p.score} 分</div>`;
         playersScoreboard.appendChild(card);
       });
     }
-
-    function stopAllTimers() {
+    function stopAllTimers() { if (audioStopTimer) clearTimeout(audioStopTimer); if (countdownInterval) clearInterval(countdownInterval); audio.pause(); vinylDisc.classList.remove("spinning"); tonearm.classList.remove("active"); }
+    async function playSnippet() {
+      if (!currentSong) return;
+      if (!currentSong.previewUrl) await resolveAudioForSong(currentSong);
+      if (!currentSong.previewUrl) {
+        statusText.textContent = `⚠️ 本機網路阻擋音檔載入（提示：歌手 ${currentSong.artistKey}）`;
+        return;
+      }
       if (audioStopTimer) clearTimeout(audioStopTimer);
-      if (countdownInterval) clearInterval(countdownInterval);
-      audio.pause();
-      vinylDisc.classList.remove("spinning");
-      tonearm.classList.remove("active");
-    }
-
-    function playSnippet() {
-      if (!currentSong || !currentSong.previewUrl) return;
-      if (audioStopTimer) clearTimeout(audioStopTimer);
-      audio.pause();
-      audio.src = currentSong.previewUrl;
-      audio.currentTime = clipStartTime;
+      audio.pause(); audio.src = currentSong.previewUrl; audio.currentTime = clipStartTime;
       audio.play().then(() => {
-        vinylDisc.classList.add("spinning");
-        tonearm.classList.add("active");
-        playBtn.textContent = "🔊 黑膠播放中...";
-        audioStopTimer = setTimeout(() => {
-          audio.pause();
-          vinylDisc.classList.remove("spinning");
-          tonearm.classList.remove("active");
-          playBtn.textContent = `▶ 重聽片段 (${guessTimeLimit}秒)`;
-        }, guessTimeLimit * 1000);
+        vinylDisc.classList.add("spinning"); tonearm.classList.add("active"); playBtn.textContent = "🔊 黑膠播放中...";
+        audioStopTimer = setTimeout(() => { audio.pause(); vinylDisc.classList.remove("spinning"); tonearm.classList.remove("active"); playBtn.textContent = `▶ 重聽片段 (${guessTimeLimit}秒)`; }, guessTimeLimit * 1000);
       }).catch(() => { statusText.textContent = "請點擊「重聽片段」播放音樂"; });
     }
-
     playBtn.addEventListener("click", playSnippet);
-
     function handleMyGuess(selectedBtn, selectedTitle) {
       if (myAnswered || questionRevealed) return;
-      myAnswered = true;
-      const isCorrect = selectedTitle === currentSong.title;
-      const elapsedSec = (Date.now() - questionStartTimestamp) / 1000;
-      document.querySelectorAll(".option-btn").forEach((btn) => {
-        btn.disabled = true;
-        if (btn === selectedBtn) btn.classList.add("locked-choice");
-      });
+      myAnswered = true; const isCorrect = selectedTitle === currentSong.title, elapsedSec = (Date.now() - questionStartTimestamp) / 1000;
+      document.querySelectorAll(".option-btn").forEach((btn) => { btn.disabled = true; if (btn === selectedBtn) btn.classList.add("locked-choice"); });
       myRoundHistory.push({ song: currentSong, isCorrect, userChoice: selectedTitle });
-      if (role === "guest") {
-        feedback.style.color = "#e0a96d";
-        feedback.textContent = `🔒 你已選擇《${selectedTitle}》，等待其他人作答後一起公布答案...`;
-        hostConn.send({ type: "SUBMIT_ANSWER", chosenTitle: selectedTitle, elapsedSec });
-      } else {
-        processPlayerAnswer(myPeerId, selectedTitle, elapsedSec);
-      }
+      if (role === "guest") { feedback.style.color = "#e0a96d"; feedback.textContent = `🔒 你已選擇《${selectedTitle}》，等待其他人作答後一起公布答案...`; hostConn.send({ type: "SUBMIT_ANSWER", chosenTitle: selectedTitle, elapsedSec }); }
+      else { processPlayerAnswer(myPeerId, selectedTitle, elapsedSec); }
     }
-
     function processPlayerAnswer(playerId, chosenTitle, elapsedSec) {
-      const p = roomPlayers[playerId];
-      if (!p || p.answeredThisQ || questionRevealed) return;
-      const isCorrect = chosenTitle === currentSong.title;
-      p.answeredThisQ = true;
-      p.chosenTitle = chosenTitle;
-      p.lastCorrect = isCorrect;
-      p.timedOut = false;
-      if (isCorrect) {
-        const speedBonus = Math.max(0, Math.round((guessTimeLimit - elapsedSec) * 0.5));
-        p.score += basePoints + speedBonus + p.streak * 5;
-        p.streak += 1;
-      } else { p.streak = 0; }
-
-      if (Object.values(roomPlayers).every((player) => player.answeredThisQ)) {
-        if (role === "host") broadcast({ type: "REVEAL_ALL", roomPlayers });
-        revealQuestionOutcome();
-      } else {
+      const p = roomPlayers[playerId]; if (!p || p.answeredThisQ || questionRevealed) return;
+      const isCorrect = chosenTitle === currentSong.title; p.answeredThisQ = true; p.chosenTitle = chosenTitle; p.lastCorrect = isCorrect; p.timedOut = false;
+      if (isCorrect) { p.score += basePoints + Math.max(0, Math.round((guessTimeLimit - elapsedSec) * 0.5)) + p.streak * 5; p.streak += 1; } else { p.streak = 0; }
+      if (Object.values(roomPlayers).every((player) => player.answeredThisQ)) { if (role === "host") broadcast({ type: "REVEAL_ALL", roomPlayers }); revealQuestionOutcome(); }
+      else {
         if (role === "host") broadcast({ type: "PLAYER_LOCKED", roomPlayers });
         renderScoreboard();
-        if (playerId === myPeerId) {
-          const leftCount = Object.values(roomPlayers).filter((x) => !x.answeredThisQ).length;
-          feedback.style.color = "#e0a96d";
-          feedback.textContent = `🔒 你已鎖定《${chosenTitle}》，還有 ${leftCount} 位玩家作答中...`;
-        }
+        if (playerId === myPeerId) { feedback.style.color = "#e0a96d"; feedback.textContent = `🔒 你已鎖定《${chosenTitle}》，還有 ${Object.values(roomPlayers).filter((x) => !x.answeredThisQ).length} 位玩家作答中...`; }
       }
     }
-
     function revealQuestionOutcome() {
       if (questionRevealed) return;
-      questionRevealed = true;
-      stopAllTimers();
-      timerLabelEl.textContent = "✅ 本題答案已揭曉";
-      timerSecondsEl.textContent = "0.0 秒";
-      timerSecondsEl.classList.remove("urgent");
-      timerFillEl.classList.remove("urgent");
-      timerFillEl.style.width = "0%";
-      renderScoreboard();
-
+      questionRevealed = true; stopAllTimers(); timerLabelEl.textContent = "✅ 本題答案已揭曉"; timerSecondsEl.textContent = "0.0 秒"; timerSecondsEl.classList.remove("urgent"); timerFillEl.classList.remove("urgent"); timerFillEl.style.width = "0%"; renderScoreboard();
       const me = roomPlayers[myPeerId];
-      document.querySelectorAll(".option-btn").forEach((btn) => {
-        btn.disabled = true;
-        btn.classList.remove("locked-choice");
-        if (btn.dataset.title === currentSong.title) btn.classList.add("correct");
-        else if (me && me.chosenTitle === btn.dataset.title && !me.lastCorrect) btn.classList.add("wrong");
-      });
-
+      document.querySelectorAll(".option-btn").forEach((btn) => { btn.disabled = true; btn.classList.remove("locked-choice"); if (btn.dataset.title === currentSong.title) btn.classList.add("correct"); else if (me && me.chosenTitle === btn.dataset.title && !me.lastCorrect) btn.classList.add("wrong"); });
       const summaryTexts = Object.values(roomPlayers).map((p) => p.timedOut ? `${p.name}：超時` : `${p.name}：《${p.chosenTitle}》(${p.lastCorrect ? "⭕" : "❌"})`);
-      feedback.style.color = me && me.lastCorrect ? "#a5d6a7" : "#ef9a9a";
-      feedback.textContent = `正解《${currentSong.title}》｜ ${summaryTexts.join(" ・ ")}`;
-
-      if (currentSong.cover) {
-        mysteryIcon.style.display = "none";
-        vinylCover.src = currentSong.cover;
-        vinylCover.style.display = "block";
-        revealCover.src = currentSong.cover;
-        revealCover.style.display = "block";
-      } else { revealCover.style.display = "none"; }
-
-      vinylDisc.classList.add("spinning");
-      revealTitle.textContent = `${currentSong.title} — ${currentSong.artist}`;
-      revealAlbum.textContent = `收錄專輯：《${currentSong.album}》`;
-      revealCard.style.display = "flex";
-
-      if (role === "host" || role === "solo") {
-        nextBtn.textContent = currentQuestionIndex + 1 >= roundSongs.length ? "🏆 查看最終排行榜與錯題列表 →" : "換下一張黑膠 →";
-        nextBtn.style.display = "block";
-      } else { statusText.textContent = "等待房主切換下一張黑膠..."; }
+      feedback.style.color = me && me.lastCorrect ? "#a5d6a7" : "#ef9a9a"; feedback.textContent = `正解《${currentSong.title}》｜ ${summaryTexts.join(" ・ ")}`;
+      if (currentSong.cover) { mysteryIcon.style.display = "none"; vinylCover.src = currentSong.cover; vinylCover.style.display = "block"; revealCover.src = currentSong.cover; revealCover.style.display = "block"; } else { revealCover.style.display = "none"; }
+      vinylDisc.classList.add("spinning"); revealTitle.textContent = `${currentSong.title} — ${currentSong.artist}`; revealAlbum.textContent = `收錄專輯：《${currentSong.album}》`; revealCard.style.display = "flex";
+      if (role === "host" || role === "solo") { nextBtn.textContent = currentQuestionIndex + 1 >= roundSongs.length ? "🏆 查看最終排行榜與錯題列表 →" : "換下一張黑膠 →"; nextBtn.style.display = "block"; } else { statusText.textContent = "等待房主切換下一張黑膠..."; }
     }
-
-    nextBtn.addEventListener("click", () => {
-      if (currentQuestionIndex + 1 < roundSongs.length) {
-        currentQuestionIndex += 1;
-        prepareHostQuestion();
-      } else {
-        if (role === "host") broadcast({ type: "GAME_OVER", roomPlayers });
-        showSummary();
-      }
-    });
-
+    nextBtn.addEventListener("click", () => { if (currentQuestionIndex + 1 < roundSongs.length) { currentQuestionIndex += 1; prepareHostQuestion(); } else { if (role === "host") broadcast({ type: "GAME_OVER", roomPlayers }); showSummary(); } });
     function showSummary() {
-      stopAllTimers();
-      gameArea.style.display = "none";
-      summaryScreen.style.display = "block";
-      const ranked = Object.values(roomPlayers).sort((a, b) => b.score - a.score);
-      rankListEl.innerHTML = "";
-      const medals = ["🥇", "🥈", "🥉", "4️⃣"];
-      ranked.forEach((p, idx) => {
-        const row = document.createElement("div");
-        row.className = `rank-row ${idx === 0 ? "first" : ""}`;
-        row.innerHTML = `<span>${medals[idx] || "🎵"} ${p.slotNum}P ${p.name}</span><span>${p.score} 分</span>`;
-        rankListEl.appendChild(row);
-      });
-
-      const wrongItems = myRoundHistory.filter((h) => !h.isCorrect);
-      wrongListEl.innerHTML = "";
-      if (wrongItems.length === 0) wrongSection.style.display = "none";
-      else {
-        wrongSection.style.display = "block";
-        wrongItems.forEach((item) => wrongListEl.appendChild(createSongRow(item)));
-      }
-
-      allRoundListEl.innerHTML = "";
-      myRoundHistory.forEach((item, idx) => allRoundListEl.appendChild(createSongRow(item, idx + 1)));
+      stopAllTimers(); gameArea.style.display = "none"; summaryScreen.style.display = "block";
+      const ranked = Object.values(roomPlayers).sort((a, b) => b.score - a.score); rankListEl.innerHTML = "";
+      ranked.forEach((p, idx) => { const row = document.createElement("div"); row.className = `rank-row ${idx === 0 ? "first" : ""}`; row.innerHTML = `<span>${["🥇", "🥈", "🥉", "4️⃣"][idx] || "🎵"} ${p.slotNum}P ${p.name}</span><span>${p.score} 分</span>`; rankListEl.appendChild(row); });
+      const wrongItems = myRoundHistory.filter((h) => !h.isCorrect); wrongListEl.innerHTML = "";
+      if (wrongItems.length === 0) wrongSection.style.display = "none"; else { wrongSection.style.display = "block"; wrongItems.forEach((item) => wrongListEl.appendChild(createSongRow(item))); }
+      allRoundListEl.innerHTML = ""; myRoundHistory.forEach((item, idx) => allRoundListEl.appendChild(createSongRow(item, idx + 1)));
       restartBtn.style.display = role === "guest" ? "none" : "block";
     }
-
     function createSongRow(item, indexNum = null) {
-      const row = document.createElement("div");
-      row.className = `song-row ${item.isCorrect ? "is-correct" : "is-wrong"}`;
-      const prefix = indexNum ? `#${indexNum} ` : "";
-      const badge = item.isCorrect ? "✅ 答對" : `❌ 誤選為「${item.userChoice}」`;
-      row.innerHTML = `<div class="song-row-left"><img src="${item.song.cover || ""}" alt="cover" /><div><div class="song-row-title">${prefix}${item.song.title} — ${item.song.artistKey}</div><div class="song-row-detail">${badge}・專輯：《${item.song.album}》</div></div></div><button class="mini-listen-btn">▶ 試聽</button>`;
-      row.querySelector(".mini-listen-btn").addEventListener("click", () => {
-        audio.pause();
-        audio.src = item.song.previewUrl;
-        audio.currentTime = 0;
-        audio.play();
-      });
+      const row = document.createElement("div"); row.className = `song-row ${item.isCorrect ? "is-correct" : "is-wrong"}`;
+      row.innerHTML = `<div class="song-row-left"><img src="${item.song.cover || ""}" alt="cover" /><div><div class="song-row-title">${indexNum ? `#${indexNum} ` : ""}${item.song.title} — ${item.song.artistKey}</div><div class="song-row-detail">${item.isCorrect ? "✅ 答對" : `❌ 誤選為「${item.userChoice}」`}・專輯：《${item.song.album}》</div></div></div><button class="mini-listen-btn">▶ 試聽</button>`;
+      row.querySelector(".mini-listen-btn").addEventListener("click", () => { if (!item.song.previewUrl) return; audio.pause(); audio.src = item.song.previewUrl; audio.currentTime = 0; audio.play(); });
       return row;
     }
+    restartBtn.addEventListener("click", () => { if (role === "solo") startSoloRound(); else if (role === "host") hostStartBtn.click(); });
 
-    restartBtn.addEventListener("click", () => {
-      if (role === "solo") startSoloRound();
-      else if (role === "host") hostStartBtn.click();
-    });
-
-    initAllCatalogs();
+    seedBuiltinCatalog();
+    tryExpandMoreSongs();
   </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
