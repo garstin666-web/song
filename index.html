@@ -243,9 +243,8 @@
       { key: "Travis Scott", genre: "western-rap", label: "Travis Scott", queries: ["Travis Scott"], matchTerms: ["travis scott"], country: "US" },
       { key: "Kendrick Lamar", genre: "western-rap", label: "Kendrick Lamar", queries: ["Kendrick Lamar"], matchTerms: ["kendrick lamar"], country: "US" },
 
-      { key: "Effie", genre: "western-ballad", label: "Effie (No rEASON)", queries: ["Effie No rEASON", "Effie"], matchTerms: ["effie"], country: "US" },
-      { key: "rei brown", genre: "western-ballad", label: "rei brown (Forever)", queries: ["rei brown", "rei brown Forever"], matchTerms: ["rei brown"], country: "US" },
-      { key: "SZA", genre: "western-ballad", label: "SZA", queries: ["SZA"], matchTerms: ["sza"], country: "US" },
+      { key: "rei brown", genre: "western-ballad", label: "rei brown (Forever)", queries: ["rei brown Forever", "Forever rei brown"], matchTerms: ["rei brown"], country: "US", exactTrack: "forever" },
+      { key: "SZA", genre: "western-ballad", label: "SZA", queries: ["SZA", "SZA SOS", "SZA Ctrl"], matchTerms: ["sza"], country: "US" },
       { key: "The Weeknd", genre: "western-ballad", label: "The Weeknd", queries: ["The Weeknd"], matchTerms: ["the weeknd"], country: "US" },
       { key: "Cigarettes After Sex", genre: "western-ballad", label: "Cigarettes After Sex", queries: ["Cigarettes After Sex"], matchTerms: ["cigarettes after sex"], country: "US" },
       { key: "keshi", genre: "western-ballad", label: "keshi", queries: ["keshi", "keshi Requiem", "keshi MISS ME"], matchTerms: ["keshi"], country: "US" },
@@ -266,6 +265,7 @@
       { key: "Gummy B", genre: "mandarin-rap", label: "Gummy B", queries: ["Gummy B"], matchTerms: ["gummy b"], country: "TW" },
       { key: "ØZI", genre: "mandarin-rap", label: "ØZI", queries: ["ØZI", "OZI"], matchTerms: ["øzi", "ozi"], country: "TW" },
 
+      { key: "永彬 Ryan.B", genre: "mandarin", label: "永彬 Ryan.B (No Reason)", queries: ["永彬 No Reason", "Ryan.B No Reason"], matchTerms: ["永彬", "ryan.b"], country: "TW", exactTrack: "no reason" },
       { key: "盧廣仲", genre: "mandarin", label: "盧廣仲 Crowd Lu", queries: ["盧廣仲"], matchTerms: ["盧廣仲", "crowd lu"], country: "TW" },
       { key: "TRASH", genre: "mandarin", label: "TRASH", queries: ["TRASH樂團", "TRASH"], matchTerms: ["trash"], country: "TW" },
       { key: "鄭潤澤", genre: "mandarin", label: "鄭潤澤", queries: ["鄭潤澤"], matchTerms: ["鄭潤澤", "郑润泽"], country: "TW" },
@@ -348,7 +348,6 @@
       settingsPanel.classList.add("locked");
     }
 
-    // 雙引擎抓歌：優先標準 fetch，若被本機/CORS 阻擋自動改用 JSONP <script> 通道抓完整曲庫
     function jsonpItunes(url) {
       return new Promise((resolve) => {
         const cbName = "itunes_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
@@ -415,16 +414,24 @@
           if (!normalized || seenTitles.has(normalized)) continue;
           if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
 
+          if (artistObj.exactTrack) {
+            if (!normalized.includes(artistObj.exactTrack.toLowerCase())) continue;
+          }
+
           seenTitles.add(normalized);
           tracks.push({
             title: cleanTitle,
             artist: item.artistName,
             artistKey: artistObj.key,
+            genre: artistObj.genre,
             album: item.collectionName || "Single",
             previewUrl: item.previewUrl,
             cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
           });
+
+          if (artistObj.exactTrack && tracks.length >= 1) break;
         }
+        if (artistObj.exactTrack && tracks.length >= 1) break;
       }
 
       if (tracks.length > 0) {
@@ -554,6 +561,20 @@
       return combined;
     }
 
+    function getSameGenrePool(genreId) {
+      let sameGenre = [];
+      ARTISTS.filter(a => a.genre === genreId).forEach(a => {
+        if (artistPools[a.key]) sameGenre = sameGenre.concat(artistPools[a.key]);
+      });
+      return sameGenre;
+    }
+
+    function getAllLoadedSongs() {
+      let all = [];
+      Object.values(artistPools).forEach(list => { all = all.concat(list); });
+      return all;
+    }
+
     function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
     function getMyNickname() { return nicknameInput.value.trim() || `玩家_${Math.floor(100 + Math.random() * 900)}`; }
 
@@ -570,7 +591,7 @@
 
     soloModeBtn.addEventListener("click", () => {
       const pool = getActivePool();
-      if (pool.length < 4) { alert("目前勾選的歌手歌曲不足 4 首（可能還在載入中，請稍候 2 秒再按）！"); return; }
+      if (pool.length < 1) { alert("目前勾選的歌手尚未載入歌曲（請稍候 2 秒再按）！"); return; }
       role = "solo"; myName = getMyNickname(); myPeerId = "solo_me";
       roomPlayers = { solo_me: { id: "solo_me", slotNum: 1, name: myName, score: 0, streak: 0, isHost: true, answeredThisQ: false } };
       startSoloRound();
@@ -578,7 +599,7 @@
 
     function startSoloRound() {
       const pool = getActivePool();
-      if (pool.length < 4) return;
+      if (pool.length < 1) return;
       roomPlayers[myPeerId].score = 0; roomPlayers[myPeerId].streak = 0;
       myRoundHistory = []; currentQuestionIndex = 0;
       roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length));
@@ -587,7 +608,7 @@
 
     createRoomBtn.addEventListener("click", () => {
       const pool = getActivePool();
-      if (pool.length < 4) { alert("曲庫還在載入中，請稍候 2 秒再建立房間！"); return; }
+      if (pool.length < 1) { alert("曲庫還在載入中，請稍候 2 秒再建立房間！"); return; }
       myName = getMyNickname(); createRoomBtn.disabled = true; createRoomBtn.textContent = "⏳ 正在建立 4 人房間...";
       const randomRoomCode = "vinyl-" + Math.random().toString(36).substring(2, 8);
       peer = new Peer(randomRoomCode);
@@ -666,7 +687,7 @@
 
     hostStartBtn.addEventListener("click", () => {
       const pool = getActivePool();
-      if (pool.length < 4) { alert("勾選的歌曲不足 4 首，請多勾選幾位歌手！"); return; }
+      if (pool.length < 1) { alert("勾選的歌手沒有可用歌曲，請先確認曲庫已載入！"); return; }
       Object.values(roomPlayers).forEach(p => { p.score = 0; p.streak = 0; });
       myRoundHistory = []; currentQuestionIndex = 0;
       roundSongs = shuffle(pool).slice(0, Math.min(totalQuestions, pool.length));
@@ -676,9 +697,25 @@
     function prepareHostQuestion() {
       Object.values(roomPlayers).forEach(p => { p.answeredThisQ = false; p.chosenTitle = null; p.lastCorrect = null; p.timedOut = false; });
       currentSong = roundSongs[currentQuestionIndex];
-      const pool = getActivePool();
-      const distractors = shuffle(pool.filter(s => s.title !== currentSong.title)).slice(0, 3);
+
+      // 優先從「已勾選曲庫」取干擾選項；若單選只有1首（不足4首），自動從「同曲風分類」隨機抓歌補滿 3 個干擾選項
+      let candidatePool = getActivePool().filter(s => s.title !== currentSong.title);
+      if (candidatePool.length < 3) {
+        const sameGenreSongs = getSameGenrePool(currentSong.genre).filter(
+          s => s.title !== currentSong.title && !candidatePool.some(c => c.title === s.title)
+        );
+        candidatePool = candidatePool.concat(shuffle(sameGenreSongs));
+      }
+      if (candidatePool.length < 3) {
+        const fallbackSongs = getAllLoadedSongs().filter(
+          s => s.title !== currentSong.title && !candidatePool.some(c => c.title === s.title)
+        );
+        candidatePool = candidatePool.concat(shuffle(fallbackSongs));
+      }
+
+      const distractors = shuffle(candidatePool).slice(0, 3);
       currentChoices = shuffle([currentSong, ...distractors]).map(s => s.title);
+
       const maxOffset = Math.max(0, 29 - guessTimeLimit);
       clipStartTime = Math.floor(Math.random() * maxOffset);
       if (role === "host") {
@@ -837,6 +874,7 @@
   </script>
 </body>
 </html>
+
 
 
 
