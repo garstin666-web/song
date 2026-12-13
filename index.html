@@ -265,7 +265,7 @@
       { key: "Gummy B", genre: "mandarin-rap", label: "Gummy B", queries: ["Gummy B"], matchTerms: ["gummy b"], country: "TW" },
       { key: "ØZI", genre: "mandarin-rap", label: "ØZI", queries: ["ØZI", "OZI"], matchTerms: ["øzi", "ozi"], country: "TW" },
 
-      { key: "永彬 Ryan.B", genre: "mandarin", label: "永彬 Ryan.B (No Reason)", queries: ["永彬 No Reason", "Ryan.B No Reason"], matchTerms: ["永彬", "ryan.b"], country: "TW", exactTrack: "no reason" },
+      { key: "永彬 Ryan.B", genre: "mandarin", label: "永彬 Ryan.B (沒有理由)", queries: ["永彬 没有理由", "Ryan.B 没有理由", "Ryan.B No Reason"], matchTerms: ["ryan.b", "永彬"], country: "TW", fallbackCountry: "CN", exactTrack: ["没有理由", "沒有理由", "no reason"] },
       { key: "盧廣仲", genre: "mandarin", label: "盧廣仲 Crowd Lu", queries: ["盧廣仲"], matchTerms: ["盧廣仲", "crowd lu"], country: "TW" },
       { key: "TRASH", genre: "mandarin", label: "TRASH", queries: ["TRASH樂團", "TRASH"], matchTerms: ["trash"], country: "TW" },
       { key: "鄭潤澤", genre: "mandarin", label: "鄭潤澤", queries: ["鄭潤澤"], matchTerms: ["鄭潤澤", "郑润泽"], country: "TW" },
@@ -401,34 +401,39 @@
     async function fetchFullArtistCatalog(artistObj) {
       const seenTitles = new Set();
       const tracks = [];
+      const countriesToTry = artistObj.fallbackCountry ? [artistObj.country, artistObj.fallbackCountry] : [artistObj.country];
 
-      for (const q of artistObj.queries) {
-        const results = await queryItunesBothEngines(q, artistObj.country, 200);
-        for (const item of results) {
-          if (!item.previewUrl || !item.trackName) continue;
-          const artistLower = (item.artistName || "").toLowerCase();
-          if (!artistObj.matchTerms.some(term => artistLower.includes(term))) continue;
+      for (const c of countriesToTry) {
+        for (const q of artistObj.queries) {
+          const results = await queryItunesBothEngines(q, c, 200);
+          for (const item of results) {
+            if (!item.previewUrl || !item.trackName) continue;
+            const artistLower = (item.artistName || "").toLowerCase();
+            if (!artistObj.matchTerms.some(term => artistLower.includes(term))) continue;
 
-          const cleanTitle = item.trackName.trim();
-          const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
-          if (!normalized || seenTitles.has(normalized)) continue;
-          if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
+            const cleanTitle = item.trackName.trim();
+            const normalized = cleanTitle.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").trim();
+            if (!normalized || seenTitles.has(normalized)) continue;
+            if (/instrumental|karaoke|sped up|slowed|伴奏/i.test(cleanTitle)) continue;
 
-          if (artistObj.exactTrack) {
-            if (!normalized.includes(artistObj.exactTrack.toLowerCase())) continue;
+            if (artistObj.exactTrack) {
+              const allowed = Array.isArray(artistObj.exactTrack) ? artistObj.exactTrack : [artistObj.exactTrack];
+              if (!allowed.some(t => normalized.includes(t.toLowerCase()))) continue;
+            }
+
+            seenTitles.add(normalized);
+            tracks.push({
+              title: cleanTitle,
+              artist: item.artistName,
+              artistKey: artistObj.key,
+              genre: artistObj.genre,
+              album: item.collectionName || "Single",
+              previewUrl: item.previewUrl,
+              cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
+            });
+
+            if (artistObj.exactTrack && tracks.length >= 1) break;
           }
-
-          seenTitles.add(normalized);
-          tracks.push({
-            title: cleanTitle,
-            artist: item.artistName,
-            artistKey: artistObj.key,
-            genre: artistObj.genre,
-            album: item.collectionName || "Single",
-            previewUrl: item.previewUrl,
-            cover: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "400x400") : ""
-          });
-
           if (artistObj.exactTrack && tracks.length >= 1) break;
         }
         if (artistObj.exactTrack && tracks.length >= 1) break;
@@ -698,7 +703,6 @@
       Object.values(roomPlayers).forEach(p => { p.answeredThisQ = false; p.chosenTitle = null; p.lastCorrect = null; p.timedOut = false; });
       currentSong = roundSongs[currentQuestionIndex];
 
-      // 優先從「已勾選曲庫」取干擾選項；若單選只有1首（不足4首），自動從「同曲風分類」隨機抓歌補滿 3 個干擾選項
       let candidatePool = getActivePool().filter(s => s.title !== currentSong.title);
       if (candidatePool.length < 3) {
         const sameGenreSongs = getSameGenrePool(currentSong.genre).filter(
@@ -874,6 +878,8 @@
   </script>
 </body>
 </html>
+
+
 
 
 
